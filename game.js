@@ -41,8 +41,8 @@ let sayT=0;const said={};function say(k,once){if(once&&said[k])return;said[k]=1;
 /* 館長隔空提醒一句，不擋畫面 */
 function tell(t,s=5){$('#who').hidden=false;phrase($('#line'),t);$('#say').classList.add('on');fx.talk(t.length);sayT=s}
 /* 音樂：現成錄音，一首接一首 */
-const TRACKS=['music/1.mp3','music/2.mp3','music/3.mp3','music/4.mp3'],au=new Audio();au.preload='none';let ti=0,auV=0;au.onended=()=>{ti=(ti+1)%TRACKS.length;au.src=TRACKS[ti];au.play().catch(()=>{})};
-function music(){if(!au.src){au.src=TRACKS[0];au.volume=0}if(!mute)au.play().catch(()=>{})}
+const TRACKS=[2,3,4,5,6].map(n=>'music/'+n+'.mp3').map(u=>[Math.random(),u]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),au=new Audio();au.preload='none';let ti=0,auV=0;au.onended=()=>{ti=(ti+1)%TRACKS.length;au.src=TRACKS[ti];au.play().catch(()=>{})};
+function music(){if(!au.src){try{if(localStorage.rouyLast===TRACKS[0])TRACKS.push(TRACKS.shift());localStorage.rouyLast=TRACKS[0]}catch{}au.src=TRACKS[0];au.volume=0}if(!mute)au.play().catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)au.pause();else if(started()||mode==='enter')music()});
 
 /* ============ 對話框：館長講話、問問題 ============ */

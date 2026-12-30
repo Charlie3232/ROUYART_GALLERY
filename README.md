@@ -13,6 +13,6 @@ ROUY 的線上 3D 畫廊：https://charlie3232.github.io/ROUYART_GALLERY/
 
 畫作、文字與照片 © ROUY Art，未經同意不得使用。
 
-音樂：Gymnopédie No. 1（Erik Satie 作曲）、Study And Relax、Airport Lounge、Bossa Antigua，Kevin MacLeod（https://incompetech.com），CC BY 4.0（https://creativecommons.org/licenses/by/4.0/），音量與檔案大小有調整。
+音樂：Night in Venice、Backbay Lounge、Study And Relax、Airport Lounge、Bossa Antigua，Kevin MacLeod（https://incompetech.com），CC BY 4.0（https://creativecommons.org/licenses/by/4.0/），音量與檔案大小有調整。
 
 3D 使用 three.js（MIT，見 `three-LICENSE.txt`）。
