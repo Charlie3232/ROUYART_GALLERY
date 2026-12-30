@@ -1,4 +1,5 @@
 /* 後台：平面圖上直接拖畫的位置。儲存後大家打開都是新的位置 */
+import {show,markMine} from './stats.js';
 import {WALL,Z0,HW,LX,LZ,WX,DOOR,BLACK,L,slotsOf} from './room.js';
 const $=s=>document.querySelector(s),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export function makeAdmin({works,apply,save,auto,look,saveLook,COLORS,FONTS}){
@@ -27,5 +28,5 @@ export function makeAdmin({works,apply,save,auto,look,saveLook,COLORS,FONTS}){
   const lk={...look};const drawLook=()=>{$('#lkc').replaceChildren(...COLORS.map((q,i)=>opt(q.n,lk.c===i,()=>lk.c=i,b=>{b.style.background=q.bg;b.style.color=q.fg})));$('#lkf').replaceChildren(...FONTS.map((q,i)=>opt(q.n,lk.f===i,()=>lk.f=i,b=>b.style.fontFamily=q.css)));saveLook(lk,true)};
   const opt=(n,on,set,st)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',on);st(b);b.onclick=()=>{set();drawLook()};return b};
   $('#lks').onclick=async()=>{$('#lkn').textContent='儲存中';try{await saveLook(lk);$('#lkn').textContent='存好了'}catch(e){$('#lkn').textContent='沒有存成功：'+(e?.message||'請再試一次')}};
-  const tab=k=>{for(const q of['pos','look']){$('#t-'+q).setAttribute('aria-pressed',q===k);$('#p-'+q).hidden=q!==k}if(k==='pos')draw();else drawLook()};$('#t-pos').onclick=()=>tab('pos');$('#t-look').onclick=()=>tab('look');
-  return{setLook(v){Object.assign(lk,v)},open(){tab('pos');$('#admin').hidden=false;note(dirty?'還沒儲存':'拖到另一幅上面就對調，拖到空格就搬過去');draw();const p=box.parentElement;p.scrollTop=p.scrollHeight;p.scrollLeft=(p.scrollWidth-p.clientWidth)/2}}}
+  const tab=k=>{for(const q of['pos','look','stat']){$('#t-'+q).setAttribute('aria-pressed',q===k);$('#p-'+q).hidden=q!==k}show(k==='stat');if(k==='pos')draw();else if(k==='look')drawLook()};$('#t-pos').onclick=()=>tab('pos');$('#t-look').onclick=()=>tab('look');$('#t-stat').onclick=()=>tab('stat');
+  return{setLook(v){Object.assign(lk,v)},open(){markMine();tab('pos');$('#admin').hidden=false;note(dirty?'還沒儲存':'拖到另一幅上面就對調，拖到空格就搬過去');draw();const p=box.parentElement;p.scrollTop=p.scrollHeight;p.scrollLeft=(p.scrollWidth-p.clientWidth)/2}}}

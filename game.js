@@ -9,6 +9,8 @@ import {makeActs} from './acts.js';
 import {makeMirror} from './mirror.js';
 import {makeTV,PHOTO} from './tv.js';
 import {makeAdmin} from './admin.js';
+import {enter as countIn} from './stats.js';
+for(const q of['#go','#goq'])document.querySelector(q).addEventListener('click',()=>countIn());
 import {PLACES,getRoom,makePlant} from './home.js';
 const $=s=>document.querySelector(s),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),pick=a=>a[Math.random()*a.length|0],ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const turn=(a,b,k,dt)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*(1-Math.exp(-k*dt))};
