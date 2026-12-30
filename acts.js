@@ -1,0 +1,128 @@
+/* 每幅畫自己的小戲：牆上染色、星空、地上的黑液體、傀儡線、牛奶 */
+import {T,V,rnd,mesh,Bend,paint} from './parts.js';
+import * as RM from './room.js';
+const {WALL,Z0,H,EYE}=RM,ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+const NOISE=`float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}`;
+const LAY=`vec3 tint(float r){return r<.18?vec3(1.,.72,.5):r<.42?vec3(1.,.9,.76):r<.75?vec3(.96,.97,1.):vec3(.7,.82,1.);}
+    vec3 lay(vec2 p,float k,float dens,float size,float amp){vec2 g=p*k,i=floor(g);vec3 c=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 j=i+vec2(x,y);float r=h1(j+k);if(r>dens)continue;vec2 c0=j+vec2(h1(j+3.1+k),h1(j+7.7+k));float d=length(g-c0)/k,m=pow(h1(j+11.3),7.)*.95+.05,tw=1.-.35*h1(j+5.)*(.5+.5*sin(t*(1.+3.*h1(j+2.))+r*90.));float px=max(fwidth(p.x),1e-5),sz=max(size*(.55+m),px*.75),cov=min(1.,pow(size*(.55+m)/sz,2.));c+=tint(h1(j+17.))*(exp(-d*d/(sz*sz))*cov*2.2+.05*m*exp(-d/(sz*5.)))*m*tw*amp;}return c;}`;
+const VS=`varying vec2 q;varying vec3 w;void main(){q=position.xy;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`;
+export function makeActs(S,room,WORKS,me,boss,cam,R){
+  /* ---- 牆上的渲染：把畫邊緣的顏色往外暈開 ---- */
+  const wash=new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,uniforms:{map:{value:null},s:{value:new T.Vector2(1,1)},o:{value:0},t:{value:0},lim:{value:new T.Vector2()},seed:{value:0}},vertexShader:VS,
+    fragmentShader:`uniform sampler2D map;uniform vec2 s,lim;uniform float o,t,seed;varying vec2 q;varying vec3 w;${NOISE}
+    void main(){if(q.x<lim.x||q.x>lim.y)discard;vec2 e=clamp(q,-s*.5,s*.5);float d=length((q-e)*vec2(1.,.85));vec2 wob=vec2(ns(q*1.7+seed),ns(q*1.7+seed+31.))-.5;
+    vec2 u=clamp((e+wob*.7*smoothstep(0.,.8,d))/s+.5,.03,.97);vec3 c=mix(textureLod(map,u,4.).rgb,textureLod(map,mix(u,vec2(.5),.12),6.2).rgb,smoothstep(.0,1.1,d));
+    float st=ns(vec2(q.x*1.1+seed,q.y*13.))*.6+ns(vec2(q.x*3.+seed,q.y*34.))*.4,n=fb(q*1.3+seed);float R=(1.3+n*.6)*o;float a=smoothstep(R,R*.25,d+(st-.5)*.75*smoothstep(0.,.5,d)+(n-.5)*.7);
+    c=pow(c,vec3(.86));float g=dot(c,vec3(.3,.6,.1));c=mix(vec3(g),c,1.25);gl_FragColor=vec4(max(c,0.),a*.5*smoothstep(0.,.25,o));
+    #include <colorspace_fragment>
+    }`});
+  /* ---- 星空：一層一層大小不同的星，亮的少、暗的多，還有一條銀河 ---- */
+  const sky=new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,uniforms:{base:{value:null},s:{value:new T.Vector2()},o:{value:0},t:{value:0},lim:{value:new T.Vector2()}},vertexShader:VS,
+    fragmentShader:`uniform sampler2D base;uniform vec2 s,lim;uniform float o,t;varying vec2 q;varying vec3 w;${NOISE}
+    ${LAY}
+    void main(){if(q.x<lim.x||q.x>lim.y)discard;vec2 e=clamp(q,-s*.5,s*.5);float d=length((q-e)*vec2(.8,1.)),n=fb(q*1.1+4.);float R=3.1*o;float a=smoothstep(R,R*.35,d+(n-.5)*1.6);
+    vec3 c=texture2D(base,vec2(q.x/11.+.5,(q.y+1.85)/4.4)).rgb;c*=c;c+=lay(q,1.5,.42,.0075,2.6)+lay(q+5.,3.6,.45,.0043,1.5);
+    float T=floor(t/7.),f=fract(t/7.)*7.;vec2 A=vec2(h1(vec2(T,1.))*5.-2.5,1.1+h1(vec2(T,2.))*.9),D=normalize(vec2(h1(vec2(T,3.))-.5,-.45));vec2 r=q-(A+D*f*5.5);float al=dot(r,-D),pr=abs(dot(r,vec2(-D.y,D.x)));if(f<.7)c+=vec3(.9,.95,1.)*smoothstep(1.1,0.,al)*step(0.,al)*exp(-pr*pr/.00004)*sin(f/.7*3.1416);
+    gl_FragColor=vec4(c,a*.97);
+    #include <colorspace_fragment>
+    }`});
+  function bakeSky(){const rt=new T.WebGLRenderTarget(3072,1228,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),m=new T.ShaderMaterial({uniforms:{t:{value:0}},vertexShader:`varying vec2 q;void main(){q=vec2(position.x*5.5,position.y*2.2+.35);gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`uniform float t;varying vec2 q;${NOISE}
+    ${LAY}
+    void main(){
+    vec2 b=mat2(.86,.5,-.5,.86)*q;float band=exp(-pow((b.y+.35+(fb(b*.7)-.5)*.9)/.75,2.)),dust=smoothstep(.42,.68,fb(b*2.3+9.));
+    vec3 c=vec3(.0035,.0045,.010);c+=band*(vec3(.020,.022,.030)+vec3(.030,.022,.016)*fb(b*3.+2.))*(1.-dust*.9);
+    c+=lay(q+9.,10.,.42+.4*band,.0028,.95)+lay(q+2.,24.,.22+.62*band*(1.-dust*.8),.0018,.55);gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),1.);}`}),s=new T.Scene();s.add(mesh(new T.PlaneGeometry(2,2),m));const old=R.getRenderTarget();R.setRenderTarget(rt);R.render(s,new T.Camera());R.setRenderTarget(old);rt.texture.anisotropy=8;sky.uniforms.base.value=rt.texture}
+  const wall=mesh(new T.PlaneGeometry(9,H,1,1),wash);wall.visible=false;wall.renderOrder=1;S.add(wall);
+  /* ---- 地上滲出來的黑色黏液 ---- */
+  const goo=new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,side:T.DoubleSide,polygonOffsetFactor:-4,polygonOffsetUnits:-4,uniforms:{o:{value:0},t:{value:0},refl:{value:room.rt.texture},tm:room.mat.uniforms.tm,ra:{value:V()},na:{value:V()}},
+    vertexShader:`uniform mat4 tm;varying vec2 q;varying vec3 w;varying vec4 r;void main(){q=position.xy;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;r=tm*p;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    fragmentShader:`uniform sampler2D refl;uniform float o,t;uniform vec3 ra,na;varying vec2 q;varying vec3 w;varying vec4 r;${NOISE}
+    float sx(float a,float b){float k=.22,h=clamp(.5+.5*(a-b)/k,0.,1.);return mix(b,a,h)+k*h*(1.-h);}
+    /* q.y＝離牆多遠；從牆腳冒出來，一條一條往外爬 */
+    float hh(vec2 p){float y=p.y,n=fb(vec2(p.x*1.15,p.y*.55-t*.03)+3.),f=ns(vec2(p.x*2.6+8.,t*.05))*.9+ns(vec2(p.x*6.,2.))*.35;float reach=o*(1.1+f*2.3)*exp(-pow(p.x/2.15,4.));float a=(reach-y+(n-.5)*.7)*1.5;
+      for(int i=0;i<5;i++){float k=float(i);vec2 c=vec2(h1(vec2(k,4.))*4.-2.,.7+h1(vec2(k,9.))*2.5);float R=.30*h1(vec2(k,2.))+.13,g=smoothstep(.25+k*.09,.62+k*.08,o);a=sx(a,(R*g-length((p-c)*vec2(1.,.9+.2*sin(k)))+(n-.5)*.25)*3.4);}
+      float bl=0.;for(int i=0;i<3;i++){float k=float(i),T=t*.33+k*.37,id=floor(T),z=fract(T);vec2 c=vec2(h1(vec2(id,k))*3.-1.5,h1(vec2(k,id+5.))*1.6*o+.15);float d=length(p-c),R=.05+.11*z;bl+=smoothstep(R,0.,d)*smoothstep(0.,.5,z)*smoothstep(1.,.93,z)*.5;}
+      return a+bl*smoothstep(0.,.35,a);}
+    void main(){float a=hh(q);if(a<0.||o<.01)discard;float e=.014;float h=smoothstep(0.,.55,a),hx=smoothstep(0.,.55,hh(q+vec2(e,0.))),hy=smoothstep(0.,.55,hh(q+vec2(0.,e)));float l=fb(q*2.4+vec2(0.,-t*.05))*.5,lx=fb((q+vec2(e,0.))*2.4+vec2(0.,-t*.05))*.5,ly=fb((q+vec2(0.,e))*2.4+vec2(0.,-t*.05))*.5;
+    vec3 n=normalize(vec3(0.,1.,0.)-ra*((hx-h)*.085+(lx-l)*.03)/e-na*((hy-h)*.085+(ly-l)*.03)/e);vec3 v=normalize(cameraPosition-w);float f=pow(1.-max(dot(n,v),0.),4.);
+    vec2 u=r.xy/r.w+vec2(dot(n,ra),dot(n,na))*.055;vec3 R=texture2D(refl,clamp(u,.002,.998)).rgb;vec3 c=vec3(.005,.0045,.009)+R*(.25+.75*f);
+    vec3 L1=normalize(vec3(-.5,1.5,.35)),L2=normalize(vec3(.8,1.1,-.5));c+=vec3(1.,.95,.85)*(pow(max(dot(reflect(-L1,n),v),0.),46.)*.8+pow(max(dot(reflect(-L2,n),v),0.),24.)*.28);c+=vec3(.10,.10,.13)*smoothstep(.5,.0,a)*smoothstep(0.,.1,a)*(.35+f);
+    gl_FragColor=vec4(c,smoothstep(0.,.045,a));
+    #include <colorspace_fragment>
+    }`}),pool=mesh(new T.PlaneGeometry(6,4.2).translate(0,2.1,0),goo);pool.visible=false;pool.renderOrder=3;S.add(pool);(S.userData.noReflect??=[]).push(pool);
+  /* ---- 傀儡線：從天花板垂下來，黑裡帶紅，跟畫裡一樣彎彎的 ---- */
+  const bk=new T.MeshStandardMaterial({color:'#15101a',roughness:.75}),rd=new T.MeshStandardMaterial({color:'#7d1420',roughness:.7}),strings=[0,1].map(()=>{const a=new Bend(.013,.013,bk,34,7),b=new Bend(.0055,.0055,rd,34,5);a.frustumCulled=b.frustumCulled=false;a.visible=b.visible=false;S.add(a,b);return{a,b}});
+  /* ---- 牛奶 ---- */
+  let gmU;const GH=.135,GR=.036,glass=new T.Group();{const prof=[[0,0],[.9,0],[.93,.02],[1,1],[.955,1],[.89,.07],[0,.07]].map(([x,y])=>new T.Vector2(x*GR,y*GH));
+    const gm=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{film:{value:0}},vertexShader:`varying vec3 n,v,o;void main(){o=position;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=-normalize(p.xyz);gl_Position=projectionMatrix*p;}`,fragmentShader:`uniform float film;varying vec3 n,v,o;${NOISE}void main(){vec3 N=normalize(n);float f=1.-abs(dot(N,v));float s=smoothstep(.93,.99,abs(dot(N,normalize(vec3(-.6,.35,.7)))))*.55+smoothstep(.97,.995,abs(dot(N,normalize(vec3(.75,.1,.6)))))*.5;float y=o.y/${GH.toFixed(3)};vec2 e=normalize(o.xz+1e-5);float run=ns(vec2(e.x*4.+e.y*2.3,e.y*4.)*1.6+vec2(0.,y*.9))*.65+ns(vec2(e.x*9.-e.y*5.,e.y*9.+y*2.))*.35;run=mix(ns(o.xz*70.)*.6+ns(o.xz*170.)*.4,run,smoothstep(.09,.2,y));float m=film*smoothstep(.93,.84,y+run*.07)*(.16+.62*smoothstep(.42,.75,run)+.35*smoothstep(.22,.05,y));
+    gl_FragColor=vec4(mix(mix(vec3(.80,.86,.88),vec3(1.),s),vec3(.96,.95,.92),m),clamp(.07+.62*pow(f,2.6)+s+m*.8,0.,.95));
+    #include <colorspace_fragment>
+    }`});gmU=gm.uniforms;const g=mesh(new T.LatheGeometry(prof,48),gm);g.renderOrder=9;glass.add(g)}
+  // 牛奶：用一個水平面切開，杯子怎麼歪液面都是平的；杯壁留一層掛杯
+  const milk=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{lv:{value:0}},vertexShader:`varying vec3 w,n;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`,
+    fragmentShader:`uniform float lv;varying vec3 w,n;void main(){bool wet=w.y<lv;if(!wet)discard;vec3 v=normalize(cameraPosition-w);
+    vec3 N=normalize(n);if(wet&&!gl_FrontFacing){N=vec3(0.,1.,0.);gl_FragColor=vec4(vec3(.93,.915,.87)*(.86+.12*max(v.y,0.)),1.);}else{if(!gl_FrontFacing)N=-N;float d=.62+.38*max(dot(N,normalize(vec3(-.4,.8,.5))),0.);gl_FragColor=vec4(mix(vec3(.70,.69,.68),vec3(.95,.935,.895),d),1.);}
+    #include <colorspace_fragment>
+    }`}),mk=mesh(new T.LatheGeometry([[0,.075],[.885,.075],[.95,.985]].map(([x,y])=>new T.Vector2(x*GR,y*GH)),48),milk);mk.renderOrder=8;glass.add(mk);glass.visible=false;S.add(glass);
+  // 自己的手：黃色，握著杯子
+  const hand=new T.Group(),yel=new T.MeshStandardMaterial({color:'#e0a01a',roughness:.62});{const fin=(y,r0,a0,a1,tilt=0)=>{const pts=[];for(let i=0;i<=8;i++){const a=a0+(a1-a0)*i/8,R=GR+r0*.8+.0015;pts.push(V(Math.cos(a)*R,y+tilt*i/8,Math.sin(a)*R))}const c=new T.CatmullRomCurve3(pts);hand.add(mesh(new T.TubeGeometry(c,24,r0,12),yel),mesh(new T.SphereGeometry(r0,14,10),yel,pts[0].toArray()),mesh(new T.SphereGeometry(r0*1.02,14,10),yel,pts[8].toArray()))};
+    for(let i=0;i<3;i++)fin(.034+i*.024,.0135-i*.0006,.25,-2.35-i*.08);fin(.066,.0145,.35,2.15,.014);const pm=mesh(new T.SphereGeometry(.034,20,16),yel,[GR+.026,.052,.008]);pm.scale.set(.75,1.15,.95);const arm=mesh(new T.CapsuleGeometry(.029,.4,8,20).translate(0,-.23,0),yel,[GR+.03,.05,.012]);arm.rotation.set(-.35,0,.42);hand.add(pm,arm)}
+  hand.visible=false;glass.add(hand);
+  /* ---- 地板裂縫：從黑的那邊一路裂到你腳邊，跟畫裡同一條線 ---- */
+  const rift=new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,uniforms:{o:{value:0},len:{value:1},t:{value:0}},vertexShader:`varying vec2 q;uniform float len;void main(){q=vec2((position.x+.5)*len,position.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float o,len,t;varying vec2 q;${NOISE}
+    float cy(float x){return (ns(vec2(x*1.3,1.))-.5)*.34+(ns(vec2(x*4.7,5.))-.5)*.13+(ns(vec2(x*17.,9.))-.5)*.05;}
+    void main(){float hd=o*len;float x=q.x;if(x>hd)discard;float fade=smoothstep(len,len-.35,x),y=q.y-cy(x)*fade;float tip=smoothstep(0.,.9,hd-x);
+      float w=(.035+.055*ns(vec2(x*2.1,3.))+.03*(ns(vec2(x*13.,7.))-.5))*(.25+.75*tip)*(.35+.65*fade);float d=abs(y)-w;
+      // 往兩邊刷開的紅、灰、黑，跟畫一樣是一撮一撮的
+      float cl=smoothstep(.52,.78,ns(vec2(x*1.9+3.,2.))),cr=smoothstep(.56,.74,ns(vec2(x*1.5+20.,2.))),hair=ns(vec2(x*46.,y*2.))*.6+ns(vec2(x*120.,y*5.))*.4;float reach=(.10+.42*max(cl,cr)*ns(vec2(x*9.,1.)))*tip;float sm1=smoothstep(reach,reach*.1,abs(y)+(hair-.5)*.30)*(.35+.65*hair);
+      vec3 sc=mix(vec3(.028,.024,.030),vec3(.40,.028,.030),cr);float a=sm1*.82;
+      vec3 c=sc;
+      // 裂開的裡面：很深的黑，底下透一點暗紅；邊緣有亮邊才像真的缺口
+      float in1=smoothstep(.004,-.004,d);float dep=smoothstep(0.,w,abs(y));vec3 deep=mix(vec3(.10,.006,.008)*(.55+.45*sin(t*1.4+x*2.)),vec3(.002,.0015,.003),smoothstep(.15,.75,dep));
+      c=mix(c,deep,in1);float lip=smoothstep(.014,.0,abs(d-.006))*step(0.,y)*.55;c=mix(c,vec3(.62,.58,.53),lip*(1.-in1));a=max(a,max(in1,lip*.8));
+      float cr2=smoothstep(.007,.0,abs(y-w-.12*ns(vec2(x*7.,2.))*sin(x*5.)))*step(.6,ns(vec2(x*2.7,11.)))*tip;c=mix(c,vec3(.01),cr2*(1.-in1));a=max(a,cr2*.8);
+      gl_FragColor=vec4(c,a*smoothstep(0.,.15,x));
+      #include <colorspace_fragment>
+    }`}),crack=mesh(new T.PlaneGeometry(1,1.5),rift);crack.visible=false;crack.renderOrder=2;S.add(crack);S.userData.noReflect.push(crack);
+  // 裂縫頭上那隻小小的混亂，用紅線綁住你的腳
+  const imp=new T.Group(),ib=mesh(new T.SphereGeometry(1,22,16).scale(.15,.062,.085),new T.MeshStandardMaterial({color:'#0c0b10',roughness:.85}),[0,.05,0]);{const cg=new T.ConeGeometry(.007,.05,4),q=new T.Quaternion(),M4=new T.Matrix4(),fi=new T.InstancedMesh(cg,ib.material,340);for(let i=0;i<340;i++){const d=V().randomDirection();d.y=Math.abs(d.y)*.9-.1;d.normalize();const n=V(d.x/.15,d.y/.062,d.z/.085).normalize();q.setFromUnitVectors(V(0,1,0),n);M4.compose(V(d.x*.15,.05+d.y*.062,d.z*.085).addScaledVector(n,.016),q,V(1,rnd(1.2,.6),1));fi.setMatrixAt(i,M4)}fi.frustumCulled=false;const ey=mesh(new T.SphereGeometry(.03,16,12).scale(1,.55,1),new T.MeshStandardMaterial({color:'#c01822',emissive:'#7d0a10',roughness:.3}),[.055,.103,0]),pu=mesh(new T.SphereGeometry(.012,10,8).scale(1,.5,1),new T.MeshBasicMaterial({color:'#08060a'}),[.058,.117,0]);imp.add(ib,fi,ey,pu)}imp.visible=false;S.add(imp);
+  const tie=new Bend(.008,.008,new T.MeshStandardMaterial({color:'#a3141c',roughness:.6}),40,6);tie.visible=false;S.add(tie);
+  const X=V(),Yv=V(),qA=new T.Quaternion(),lip=V(),hv=V();
+  let cur=null,amt=0,tt=0,pull=0,gooA=0,gooW=null,sway=0,still=0,strW=null,ea=0,ra=0,rW=null;const rA=V(),rF=V();const kind=w=>({dark:'sky',spread:'goo',puppet:'str',feed:'milk'})[w.k]||'wash';
+  function fitWall(w){const q=WALL[w.at.w],a=w.at.w[0]==='a',lo=a?RM.END:q.lo,hi=a?Z0:q.hi,s=q.x!==undefined?w.r.z:w.r.x,c=w.at.t,x=[(lo-c)*s,(hi-c)*s];const k=kind(w);if(k==='sky'&&!sky.uniforms.base.value)bakeSky();wall.material=k==='sky'?sky:wash;const u=wall.material.uniforms;u.lim.value.set(Math.min(...x)+.01,Math.max(...x)-.01);u.s.value.set(w.gw,w.gh);if(k!=='sky'){u.map.value=w.tex;u.seed.value=w.k.charCodeAt(0)*.37}wall.position.copy(w.home).addScaledVector(w.n,-.0365);wall.position.y=H/2;wall.rotation.set(0,w.ry,0);
+    /* 平面中心在牆中間，著色用的原點要在畫中心 */
+    const dy=EYE-H/2;wall.geometry.dispose();wall.geometry=new T.PlaneGeometry(k==='sky'?11:8,H).translate(0,-dy,0);wall.position.y=EYE}
+  let front=null,seeing=null,cand=null,candT=0;return{glass,GH,GR,sway:()=>sway,front:()=>front,
+   /* 開場先把每個特效都畫過一次，之後出現就不會卡 */
+   warm(){if(!sky.uniforms.base.value)bakeSky();wash.uniforms.map.value??=new T.DataTexture(new Uint8Array([120,120,120,255]),1,1);wash.uniforms.map.value.needsUpdate=true;const g=new T.PlaneGeometry(.01,.01),ex=[mesh(g,wash),mesh(g,sky)];ex.forEach(m=>S.add(m));const on=[crack,imp,tie,pool,glass,hand,...strings.flatMap(q=>[q.a,q.b])],v=on.map(o=>o.visible);on.forEach(o=>o.visible=true);strings.forEach((q,i)=>{const p=[V(0,H,0),V(0,H-.1,0),V(0,H-.2,0)];q.a.update(p);q.b.update(p)});tie.update([V(0,0,0),V(.1,.1,0),V(.2,0,0)]);return()=>{ex.forEach(m=>S.remove(m));g.dispose();on.forEach((o,i)=>o.visible=v[i])}},
+   step(dt,P,look,M){tt+=dt;wash.uniforms.t.value=sky.uniforms.t.value=goo.uniforms.t.value=tt;
+    // 正在看哪幅畫：站在畫的正前方、視線正對著它、停下來一下，才算在看。路過不算
+    let w=look||null;if(!w){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),at=(q,m,c,far)=>{const dx=P.x-q.home.x,dz=P.z-q.home.z,out=dx*q.n.x+dz*q.n.z,side=Math.abs(dx*q.r.x+dz*q.r.z);return out>.3&&out<far&&side<q.gw/2+m&&-(fx*q.n.x+fz*q.n.z)>c};
+      if(seeing&&at(seeing,1,.66,5))w=seeing;else{let c=null;for(const q of WORKS)if(at(q,.55,.8,4.6)){c=q;break}if(c&&c===cand&&P.v<1.5)candT+=dt;else candT=0;cand=c;if(c&&candT>.12)w=c}}seeing=w;
+    front=w;const onWall=w&&w.tex&&w.k!=='white'?w:null;if(cur!==onWall){amt=Math.max(0,amt-dt*1.1);if(amt<=0){cur=onWall;if(cur)fitWall(cur)}}else if(cur)amt=Math.min(1,amt+dt*(kind(cur)==='sky'?.4:.48));wall.visible=!!cur&&amt>0;wall.material.uniforms.o.value=1-Math.pow(1-amt,2);
+    // The Last White：黑色從深處一路吃過來，只剩門口一成是白的
+    ea=clamp(ea+(w&&w.k==='white'?dt/2.2:-dt/2.4),0,1);const Lc=Z0-RM.END;room.ERO.value=ea>0?Lc*(1-RM.BLACK)+2.2+(Lc*.1-Lc*(1-RM.BLACK)-2.2)*(1-Math.pow(1-ea,2.6)):1e3;
+    // CHAOS. Rift：地板裂過來
+    const rf=w&&w.k==='rift'?w:null;if(rf&&ra<=0)rW=rf;ra=clamp(ra+(rf?dt/2.4:-dt/1.8),0,1);if(rW&&ra>0){rA.copy(rW.home).addScaledVector(rW.r,4.4).addScaledVector(rW.n,.9);rA.x=clamp(rA.x,-3.1,3.1);rA.y=0;const fx=Math.sin(P.face),fz=Math.cos(P.face);rF.set(P.x,0,P.z);X.subVectors(rA,rF).normalize();rF.addScaledVector(X,.47);const ln=rA.distanceTo(rF);crack.position.copy(rA).add(rF).multiplyScalar(.5);crack.position.y=.0085;X.subVectors(rF,rA).normalize();crack.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,Yv.set(X.z,0,-X.x),V(0,1,0)));crack.scale.set(ln,1,1);const k=ra<1?1-Math.pow(1-ra,1.7):1;rift.uniforms.len.value=ln;rift.uniforms.o.value=k;rift.uniforms.t.value=tt;
+      const j=Math.max(0,k),ix=(Math.sin(j*ln*4.7)*.03)*(1-j);imp.position.copy(rA).addScaledVector(X,ln*j).addScaledVector(Yv,ix);imp.position.y=Math.abs(Math.sin(tt*9))*.012*(j<.99?1:.25);imp.rotation.y=Math.atan2(-X.z,X.x);imp.visible=ra>.03;
+      const tn=sm(.86,1,ra);tie.visible=tn>0;if(tn>0){const p0=V().copy(imp.position).addScaledVector(X,.13);p0.y=.05;const pts=[p0];const a0=Math.atan2(-X.z,-X.x);const R0=.262;for(let i=0;i<=12;i++){const a=a0+(i/12)*6.6*tn;pts.push(V(P.x+Math.cos(a)*R0,.045+i*.0022,P.z+Math.sin(a)*R0))}tie.update(pts)}}else{imp.visible=tie.visible=false;if(!rf)rW=null}crack.visible=ra>0&&!!rW;
+    // 黏液
+    const g=w&&kind(w)==='goo'?w:null;if(g&&gooW!==g&&gooA<=0){gooW=g}if(gooW){pool.position.copy(gooW.home).addScaledVector(gooW.n,-.036);pool.position.y=.0075;goo.uniforms.ra.value.copy(gooW.r);goo.uniforms.na.value.copy(gooW.n);pool.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X.copy(gooW.r),Yv.copy(gooW.n),V().crossVectors(X,Yv)))}gooA=clamp(gooA+(g&&g===gooW?dt*.27:-dt*.25),0,1);if(gooA<=0&&!g)gooW=null;pool.visible=gooA>0;goo.uniforms.o.value=sm(0,1,gooA);sway=ease(sway,g?sm(.12,.7,gooA):0,1.6,dt);
+    // 傀儡線
+    // 正對著畫看才垂下來；點了畫的話，等你走到定位站正了才掉（已經牽著就不放）
+    let s=!!(w&&kind(w)==='str');if(s){const out=(P.x-w.home.x)*w.n.x+(P.z-w.home.z)*w.n.z,fc=-(Math.sin(P.face)*w.n.x+Math.cos(P.face)*w.n.z);still=!look||pull>0||(P.v<.12&&fc>.86)?still+dt:0;s=out>.5&&(pull>0||still>(look?.35:.05));if(s)strW=w}else still=0;pull=clamp(pull+(s?dt*.9:-dt*1.1),0,1);const lift=sm(.45,1,pull);if(pull>0){me.position.y=lift*(.075+.03*Math.sin(tt*1.7));me.rotation.z=Math.sin(tt*1.1)*.05*lift;me.rotation.y+=Math.sin(tt*.8)*.16*lift;
+      M.arms.forEach((a,i)=>{const k=i?1:-1,u=lift*(.82+.18*Math.sin(tt*1.5+i*2.4));a.rotation.x=a.rotation.x*(1-lift)-u*.5;a.rotation.z=k*u*1.95});me.updateMatrixWorld(true);
+      strings.forEach((q,i)=>{const k=i?1:-1;hv.set(k*.09,-.34,.09);M.arms[i].localToWorld(hv);const R=V(Math.cos(P.face),0,-Math.sin(P.face)),N=strW.n,top=V(hv.x,H-.01,hv.z).addScaledVector(R,k*.26+Math.sin(tt*.9+i)*.03).addScaledVector(N,.22),dn=1-sm(0,.42,pull),pts=[];for(let j=0;j<=9;j++){const u=j/9,y=V().lerpVectors(top,hv,u),b=Math.sin(u*Math.PI);y.addScaledVector(R,(Math.sin(u*9+i*2)*.055+Math.sin(tt*2.3+u*7+i)*.014)*b*(1.35-.6*lift)).addScaledVector(N,Math.abs(Math.cos(u*7+i))*.035*b);y.y+=(H-y.y)*dn;if(dn>0)y.y=Math.min(H,y.y);const o=(y.x-strW.home.x)*N.x+(y.z-strW.home.z)*N.z;if(o<.16)y.addScaledVector(N,.16-o);pts.push(y)}q.a.update(pts);q.b.update(pts.map(p=>V(p.x+.009,p.y,p.z+.008)));q.a.visible=q.b.visible=pull>.01})}
+    else{if(strings[0].a.visible){strings.forEach(q=>q.a.visible=q.b.visible=false);me.rotation.z=0;me.position.y=0}}},
+   /* 館長把牛奶頂在頭上端過來 */
+   offer(on){glass.visible=on;hand.visible=false;gmU.film.value=0;if(on){S.add(glass);glass.scale.setScalar(2.1)}},
+   offerStep(x,y,z){glass.position.set(x,y,z);glass.rotation.set(0,0,Math.sin(tt*2)*.03);glass.updateMatrixWorld(true);milk.uniforms.lv.value=y+GH*2.1*.8},
+   /* 第一人稱喝牛奶。t＝秒；回傳鏡頭該抬多少頭 */
+   drink(t){glass.visible=hand.visible=true;glass.scale.setScalar(1);const up=sm(.1,1.3,t),to=sm(1.5,2.6,t),gulp=clamp((t-2.7)/3.6,0,1),down=sm(6.5,7.5,t),out=sm(8.1,8.9,t),k=to*(1-down);
+      // 歪杯子：一口一口往上抬，每口中間停一下
+      const g4=gulp*4,st=(Math.floor(g4)+sm(.1,.75,g4%1))/4,th=k*(.62+1.12*st)+.05;const rim=V(0,-.082+(1-k)*.045,-.12-(1-k)*.25);rim.y-=(1-up)*.4+out*.45;rim.x=.085*(1-k)+(1-up)*.12;
+      const u=V(0,Math.cos(th),Math.sin(th)),p=rim.clone().addScaledVector(u,-GH);glass.position.copy(p).applyMatrix4(cam.matrixWorld);qA.setFromUnitVectors(V(0,1,0),u);glass.quaternion.copy(cam.quaternion).multiply(qA);glass.updateMatrixWorld(true);
+      // 液面不會高過杯口最低的地方
+      lip.set(0,GH*.955,0).applyMatrix4(glass.matrixWorld);const U=V(0,1,0).applyQuaternion(glass.quaternion),low=lip.y-GR*.9*Math.sqrt(Math.max(0,1-U.y*U.y));const full=1-st*.97*(gulp>0?1:0),b=V(0,GH*(.075+.72*full),0).applyMatrix4(glass.matrixWorld).y+(1-full)*0;milk.uniforms.lv.value=st>=1?-9:Math.min(b+Math.sin(t*9)*.0006,low+.0005);gmU.film.value=gulp>0?clamp(1.05-Math.max(0,t-6.4)*.12,.55,1):0;
+      return{head:k*(.05+.2*st),gulp:gulp>0&&gulp<1?Math.pow(Math.max(0,Math.sin((g4%1)*Math.PI)),3):0,n:Math.min(4,Math.floor(g4)),done:t>9}}}}

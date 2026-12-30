@@ -1,0 +1,27 @@
+/* 畫布：拿畫筆畫畫、完成後做成分享圖（右下角 ROUY ART） */
+const $=s=>document.querySelector(s),rnd=(a=1,b=0)=>b+Math.random()*(a-b);
+const COL=['#141218','#f3eee3','#e3a516','#c96a1a','#b01f28','#5b2530','#1f5f66','#1d2b52','#8b8a8c','#d98fa0'];
+export const W=966,H=1134;
+export function makeDraw({onChange,onDone,photo,pop}){
+  const c=$('#paper');c.width=W;c.height=H;const g=c.getContext('2d');let color=COL[0],size=46,undo=[],br=null,last=null,used=false;
+  const blank=()=>{g.globalAlpha=1;g.fillStyle='#f4f0e7';g.fillRect(0,0,W,H);for(let i=0;i<9000;i++){g.fillStyle=Math.random()<.5?'rgba(120,105,85,.05)':'rgba(255,255,255,.12)';g.fillRect(rnd(W),rnd(H),2,1)}};blank();
+  const keep=()=>{const k=document.createElement('canvas');k.width=W;k.height=H;k.getContext('2d').drawImage(c,0,0);undo.push(k);if(undo.length>8)undo.shift()};
+  const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
+  const mix=(h,k)=>{const n=parseInt(h.slice(1),16),f=v=>Math.max(0,Math.min(255,v+k|0));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};
+  /* 一枝筆＝很多根刷毛，每根顏色深淺、沾的顏料都不一樣，拖久了會乾 */
+  function start(x,y){keep();used=true;const n=Math.max(9,Math.min(46,size/1.7|0));br={x,y,a:null,run:0,b:[...Array(n)].map((_,i)=>({o:(i/(n-1)-.5)*.94+rnd(.03,-.03),k:rnd(26,-26)*(Math.random()<.2?1.6:1),l:rnd(1.25,.55),w:rnd(1.5,.7),px:null,py:null}))};dab(x,y)}
+  function dab(x,y){g.globalAlpha=.8;for(let i=0;i<16;i++){g.fillStyle=mix(color,rnd(22,-22));const a=rnd(6.28),r=Math.sqrt(Math.random())*size*.42;g.beginPath();g.ellipse(x+Math.cos(a)*r,y+Math.sin(a)*r,size*rnd(.16,.05),size*rnd(.08,.03),a,0,6.3);g.fill()}g.globalAlpha=1}
+  function move(x,y){const dx=x-br.x,dy=y-br.y,d=Math.hypot(dx,dy);if(d<2.5)return;let a=Math.atan2(dy,dx);if(br.a!==null){let q=(a-br.a)%6.2832;if(q>Math.PI)q-=6.2832;if(q<-Math.PI)q+=6.2832;a=br.a+q*Math.min(1,d/(size*.35))}br.a=a;br.run+=d;const nx=-Math.sin(a),ny=Math.cos(a),dry=Math.max(0,br.run/(size*26));g.lineCap='round';
+    for(const b of br.b){const X=x+nx*b.o*size,Y=y+ny*b.o*size;if(b.px!==null){const l=b.l-dry;if(l>0&&(l>.35||Math.random()<l*2.6)){g.globalAlpha=Math.min(.93,.42+l*.6);g.strokeStyle=mix(color,b.k);g.lineWidth=size/br.b.length*1.9*b.w;g.beginPath();g.moveTo(b.px,b.py);g.lineTo(X,Y);g.stroke();if(b.k>20){g.globalAlpha=.16;g.strokeStyle='#fff';g.lineWidth*=.35;g.beginPath();g.moveTo(b.px-nx,b.py-ny);g.lineTo(X-nx,Y-ny);g.stroke()}}}b.px=X;b.py=Y}g.globalAlpha=1;br.x=x;br.y=y}
+  c.addEventListener('pointerdown',e=>{if(last!==null)return;last=e.pointerId;try{c.setPointerCapture(last)}catch{}start(...at(e))});c.addEventListener('pointermove',e=>{if(e.pointerId!==last)return;for(const q of e.getCoalescedEvents?.()||[e])move(...at(q))});for(const t of['pointerup','pointercancel'])c.addEventListener(t,e=>{if(e.pointerId===last)last=br=null});
+  const sw=$('#colors'),cu=document.createElement('input');cu.type='color';cu.value='#7a4fa3';cu.setAttribute('aria-label','自選顏色');const pick=(k,el)=>{color=k;for(const b of sw.children)b.setAttribute('aria-pressed',b===el)};
+  sw.append(...COL.map(k=>{const b=document.createElement('button');b.style.background=k;b.setAttribute('aria-label','顏色 '+k);b.onclick=()=>{pick(k,b);pop()};return b}),cu);pick(COL[0],sw.firstChild);cu.oninput=()=>pick(cu.value,cu);
+  $('#bs').oninput=e=>size=+e.target.value;$('#un').onclick=()=>{const k=undo.pop();if(k){g.globalAlpha=1;g.drawImage(k,0,0);pop()}};$('#cl').onclick=()=>{keep();blank();pop()};
+  $('#dq').onclick=()=>{onChange(c);$('#draw').hidden=true;onDone()};$('#dk').onclick=()=>{onChange(c);$('#draw').hidden=true;share('photo')};
+  const mark=(k,w,h,dark)=>{const s=Math.round(w*.026);k.font=`${s}px Huninn,"PingFang TC",sans-serif`;k.textAlign='right';k.textBaseline='bottom';k.fillStyle=dark?'rgba(20,18,24,.82)':'rgba(255,252,244,.92)';try{k.letterSpacing=s*.12+'px'}catch{}k.fillText('ROUY ART',w-s*1.1,h-s)};
+  let blob=null,dl=null;window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
+  async function share(kind){const k=document.createElement('canvas'),q=k.getContext('2d');if(kind==='photo'){const src=await photo();k.width=src.width;k.height=src.height;q.drawImage(src,0,0);mark(q,k.width,k.height,false)}else{k.width=W;k.height=H;q.drawImage(c,0,0);const d=q.getImageData(W*.76|0,H*.94|0,W*.22|0,H*.05|0).data;let l=0;for(let i=0;i<d.length;i+=4)l+=d[i]*.3+d[i+1]*.6+d[i+2]*.1;mark(q,W,H,l/(d.length/4)>128)}
+    $('#shot').src=k.toDataURL('image/jpeg',.93);blob=await new Promise(r=>k.toBlob(r,'image/png'));$('#sv').hidden=!dl&&!!window.claude;for(const b of['photo','work'])$('#k-'+b).setAttribute('aria-pressed',b===kind);$('#sh').hidden=false}
+  $('#k-photo').onclick=()=>share('photo');$('#k-work').onclick=()=>share('work');$('#sx').onclick=()=>{$('#sh').hidden=true;onDone()};$('#sb').onclick=()=>{$('#sh').hidden=true;$('#draw').hidden=false};
+  $('#sv').onclick=async()=>{try{if(dl)await dl.save({filename:'ROUY-ART.png',data:blob});else{const f=new File([blob],'ROUY-ART.png',{type:'image/png'});if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches)await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}}}catch(e){if(e?.name==='AbortError')return;$('#sn').textContent='沒有存成功，長按圖片也可以存。'}};
+  return{open(){$('#draw').hidden=false},canvas:c,used:()=>used,share,start,move,end(){last=br=null}}}
