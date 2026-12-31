@@ -1,5 +1,5 @@
 /* 人次：今天、現在在線、總共。只在公開網址上算，數字存在 Google Apps Script（程式在 counter.gs） */
-const API=''; // Apps Script 部署後的網址，https://script.google.com/macros/s/…/exec
+const API='https://script.google.com/macros/s/AKfycbwkrkOehnpUU9GQuTvsfsaG-lL1eIJYe18LfboSWuEzyYmdowVcJltIQNyKO-iGXhS3jQ/exec';
 const $=s=>document.querySelector(s);
 const live=()=>API&&!window.claude&&/^https?:$/.test(location.protocol);
 const get=(s,k)=>{try{return s.getItem(k)}catch{return null}},put=(s,k,v)=>{try{s.setItem(k,v)}catch{}};
