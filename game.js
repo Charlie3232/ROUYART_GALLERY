@@ -265,7 +265,7 @@ function updCam(dt){const port=innerWidth<innerHeight;
     else{const tv=Math.tan(cam.fov*Math.PI/360),m=Math.max(w.w,w.h)*100,f=clamp(.38+.0088*m,.5,.9),d=Math.max(w.gw/(2*tv*cam.aspect*f),w.gh/(2*tv*f*.68));const q=from(w,d+.03,0);wantP.set(q.x,EYE-tv*d*.24,q.z);wantL.set(w.home.x,EYE-tv*d*.24,w.home.z)}}
   const k=snapCam?1:1-Math.exp(-(shot==='follow'?7.5:3.2)*dt);snapCam=false;camP.lerp(wantP,k);camL.lerp(wantL,k);cam.position.copy(camP);cam.lookAt(camL);
   {const s=calmEyes?0:acts.sway();if(s>.004){swT+=dt;cam.rotateZ(Math.sin(swT*1.05)*.05*s);cam.rotateY(Math.sin(swT*.72+1)*.035*s);cam.position.y+=Math.sin(swT*1.4)*.025*s}}
-  if(shot==='drink'){dk+=dt;const t=dk-1.2;if(t>0){cam.updateMatrixWorld();const d=acts.drink(t);cam.rotateX(d.head+d.gulp*.022);cam.position.y+=d.gulp*.012;cam.updateMatrixWorld();acts.drink(t);if(d.gulp>.5&&gl<d.n+1){gl=d.n+1;snd(190,82,.13,'sine',.2);setTimeout(()=>snd(120,65,.09,'sine',.12),90)}if(d.done){shot='look';acts.offer(false);talk('喝完了。誰在灌溉誰……？',null,ask)}}}
+  if(shot==='drink'){dk+=dt;const t=dk-1.2;if(t>0){cam.updateMatrixWorld();const d=acts.drink(t);cam.rotateX(d.head+d.gulp*.022);cam.position.y+=d.gulp*.012;cam.updateMatrixWorld();acts.drink(t);if(d.gulp>.5&&gl<d.n+1){gl=d.n+1;snd(190,82,.13,'sine',.2);setTimeout(()=>snd(120,65,.09,'sine',.12),90)}if(d.done){shot='look';acts.offer(false);talk('喝完了。那現在……到底是誰在灌溉誰……？',null,ask)}}}
   cam.updateMatrixWorld();cam.getWorldDirection(fwd);
   me.visible=Math.hypot(camP.x-P.x,camP.z-P.z)>.5&&!(shot==='drink'&&dk>.45);boss.visible=mode==='home'||Math.hypot(camP.x-C.x,camP.z-C.z)>1.2}
 
