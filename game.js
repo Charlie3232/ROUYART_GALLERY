@@ -16,7 +16,7 @@ const $=s=>document.querySelector(s),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),pi
 const turn=(a,b,k,dt)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*(1-Math.exp(-k*dt))};
 
 /* 旁白小字 */
-const SAY={proud:['館長被稱讚，腿變長了','館長現在覺得自己是大師'],angry:['館長炸毛了'],nap:['這不是作品，是館長在睡覺'],snore:['再摸五分鐘','館長睡得很熟'],steal:['有人偷畫……是館長偷自己的畫'],back:['掛歪了，點一下扶正'],straight:['正了'],paint:['那是真的畫欸……記得幫我擦乾淨。'],rain:['室內有雨，館長說這叫沉浸式體驗'],blink:['牠先眨眼，你贏了']};
+const SAY={proud:['館長被稱讚，腿變長了','館長現在覺得自己是大師'],angry:['館長炸毛了'],nap:['這不是作品，是館長在睡覺'],snore:['再摸五分鐘','館長睡得很熟'],steal:['有人偷畫……是館長偷自己的畫'],back:['掛歪了，點一下扶正'],straight:['正了'],paint:['那是真的畫欸……館長來擦。'],rain:['室內有雨，館長說這叫沉浸式體驗'],blink:['牠先眨眼，你贏了']};
 
 /* ============ 場景 ============ */
 let PLAN=null;try{PLAN=JSON.parse(localStorage.getItem('rouy-plan')||'null')}catch{}
@@ -103,11 +103,11 @@ const falls=[];function drop(home){if(!hold)return;const h=hold;hold=null;$('#ho
   else{o.getWorldPosition(wp);const[x,z]=clampIn(wp.x,wp.z,.2);S.attach(o);o.position.set(x,wp.y,z);o.rotation.set(0,rnd(6.28),0);o.scale.setScalar(1);falls.push({o,v:0,n:0});if(u.so){u.so[0]=x;u.so[1]=z}}
   if(u.bl)u.bl.position.set(o.position.x,.004,o.position.z)}
 function stepFalls(dt){for(let i=falls.length-1;i>=0;i--){const f=falls[i];if(f.o.parent!==S){falls.splice(i,1);continue}f.v-=9.8*dt;f.o.position.y+=f.v*dt;if(f.o.position.y<=0){f.o.position.y=0;f.n?0:fx.thud();if(++f.n>2||f.v>-.5)falls.splice(i,1);else f.v*=-.26}}}
-function grab(t,o){drop();if(o.userData.so){o.userData.so[0]=999;o.userData.bl.position.y=-9}hold={t,o,par:o.parent,pos:o.position.clone(),rot:o.rotation.clone()};me.add(o);if(t==='tin'){o.position.set(-.27,.44,.24);o.rotation.set(0,0,.05)}else{o.position.set(-.24,.5,.22);o.rotation.set(.2,0,.1);const c=V();KT.canvas.getWorldPosition(c);if(Math.hypot(c.x-P.x,c.z-P.z)<3.4)P.after=null,setTimeout(()=>{if(hold?.t==='brush'&&walking())openDraw()},650)}fx.pop();$('#htext').textContent=t==='tin'?'點哪裡就丟哪裡':'點畫布開始畫';$('#hold').hidden=false;$('#hclean').hidden=!paint.count()}
+function grab(t,o){drop();if(o.userData.so){o.userData.so[0]=999;o.userData.bl.position.y=-9}hold={t,o,par:o.parent,pos:o.position.clone(),rot:o.rotation.clone()};me.add(o);if(t==='tin'){o.position.set(-.27,.44,.24);o.rotation.set(0,0,.05)}else{o.position.set(-.24,.5,.22);o.rotation.set(.2,0,.1);const c=V();KT.canvas.getWorldPosition(c);if(Math.hypot(c.x-P.x,c.z-P.z)<3.4)P.after=null,setTimeout(()=>{if(hold?.t==='brush'&&walking())openDraw()},650)}fx.pop();$('#htext').textContent=t==='tin'?'點哪裡就丟哪裡':'點畫布開始畫';$('#hold').hidden=false;$('#hclean').hidden=!paint.count()&&!draw2.splashed()}
 const walls=()=>S.children.filter(o=>o.isMesh&&o.geometry.type==='ShapeGeometry');
 function face(h){const o=h.object,p=h.point;if(o===room.floor){const q=Math.abs(p.x)<HW&&p.z<Z0?[-HW,HW,END,Z0]:Math.abs(p.x)<LX?[-LX,LX,Z0,LZ]:p.x<0?[-WX,-LX-.24,Z0,LZ]:[LX+.24,WX,Z0,LZ];return{c:V((q[0]+q[1])/2,0,(q[2]+q[3])/2),ax:V(1,0,0),ay:V(0,0,-1),n:V(0,1,0),hw:(q[1]-q[0])/2,hh:(q[3]-q[2])/2}}
   const w=o.userData.w;if(w){return{c:w.home.clone().addScaledVector(w.n,.036),ax:w.r,ay:V(0,1,0),n:w.n,hw:w.gw/2,hh:w.gh/2,art:w,wall:behindArt(w)}}
-  if(o===KT.canvas){const m=o.matrixWorld,ax=V(),ay=V(),n=V();m.extractBasis(ax,ay,n);return{c:V().setFromMatrixPosition(m),ax,ay,n,hw:.575,hh:.675}}
+  if(o===KT.canvas){const m=o.matrixWorld,ax=V(),ay=V(),n=V();m.extractBasis(ax,ay,n);return{c:V().setFromMatrixPosition(m),ax,ay,n,hw:.575,hh:.675,cv:1}}
   if(o===room.end)return{c:V(0,H/2,END),ax:V(1,0,0),ay:V(0,1,0),n:V(0,0,1),hw:HW,hh:H/2};
   const ry=o.rotation.y,n=V(Math.sin(ry),0,Math.cos(ry)),l=o.userData.len||o.scale.x;const f={c:V(o.position.x,H/2,o.position.z),ax:V(Math.cos(ry),0,-Math.sin(ry)),ay:V(0,1,0),n,hw:l/2,hh:H/2},q=o.userData.hole;
   if(q)f.rects=[[-l/2,q[0]-l/2,-H/2,H/2],[q[0]-l/2,q[1]-l/2,q[2]-H/2,H/2],[q[1]-l/2,l/2,-H/2,H/2]];return f}
@@ -115,8 +115,13 @@ function face(h){const o=h.object,p=h.point;if(o===room.floor){const q=Math.abs(
 function behindArt(w){const q=WALL[w.at.w],a=w.at.w[0]==='a',lo=a?END:q.lo,hi=a?Z0:q.hi,m=(lo+hi)/2;return{c:q.x!==undefined?V(q.x,H/2,m):V(m,H/2,q.z),ax:w.r,ay:V(0,1,0),n:w.n,hw:(hi-lo)/2,hh:H/2,art:w}}
 function throwAt(){const h=ray.intersectObjects([room.floor,room.end,...room.walls.map(w=>w.m),...walls(),KT.canvas,...WORKS.map(w=>w.mesh),...taps.filter(o=>o.userData.kind==='boss')],false)[0];if(!h)return;const c=hold.o.userData.color,bo=h.object.userData.kind==='boss';me.localToWorld(wp.set(-.27,.75,.3));P.face=Math.atan2(h.point.x-P.x,h.point.z-P.z);P.swing=.45;snd(260,520,.16,'sine',.08);
   const f=bo?null:face(h),to=h.point.clone();if(f&&f.art)to.copy(f.c).addScaledVector(f.ax,h.point.clone().sub(f.c).dot(f.ax)).addScaledVector(f.ay,h.point.y-f.c.y);
-  paint.toss(wp,to,f,c,()=>{$('#hclean').hidden=false;if(bo){C.dye=9;C.wash=0;B.fur.color.set(c);rage()}else if(f.art){say('paint');if((C.st==='roam'||C.st==='nap')&&Math.hypot(C.x-P.x,C.z-P.z)<9)setBoss('angry',1.6)}})}
-$('#hdrop').onclick=()=>drop();$('#hclean').onclick=()=>{paint.clean();$('#hclean').hidden=true;tell('顏料就像你生活中的混亂，一點一滴消失了。',7)};
+  paint.toss(wp,to,f,c,()=>{$('#hclean').hidden=false;if(bo){C.dye=9;C.wash=0;B.fur.color.set(c);rage()}else if(f?.cv){const d=to.clone().sub(f.c);draw2.splash(d.dot(f.ax)/f.hw*.5+.5,d.dot(f.ay)/f.hh*.5+.5,c,paint.stamp(),rnd(.52,.4))}else if(f?.art&&f.wall){if(!dirty.includes(f.art)){dirty.push(f.art);say('paint')}dirtyT=1.1}})}
+/* 潑到畫上：館長過來擦，只擦畫，牆上的留著 */
+const dirty=[];let dirtyT=0;const rag=(()=>{const g=new T.PlaneGeometry(.2,.17,6,5),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.012*Math.sin(p.getX(i)*60)*Math.cos(p.getY(i)*50)+.012);g.computeVertexNormals();const m=mesh(g,new T.MeshStandardMaterial({color:'#efe9dc',roughness:1,side:T.DoubleSide}));m.visible=false;S.add(m);return m})();
+function goWipe(dt){if(!dirty.length||mode==='look'||(dirtyT-=dt)>0||!['roam','nap'].includes(C.st)||C.art)return;const w=dirty[0];if(w.stolen||!paint.onArt(w)){dirty.shift();return}const q=from(w,.62,0),far=Math.hypot(q.x-C.x,q.z-C.z);
+  if(far>6){for(const[o,r]of[[1.2,3.2],[1.2,-3.2],[2.4,4.2],[2.4,-4.2]]){const s=from(w,o,r);if(inside(s.x,s.z,.6)&&!seen(s.x,.35,s.z)){C.x=s.x;C.z=s.z;C.vx=C.vz=0;break}}}
+  C.w=null;C.want=w;setBoss('wipe',16);routeTo(q.x,q.z);C.wp=0}
+$('#hdrop').onclick=()=>drop();$('#hclean').onclick=()=>{paint.clean();draw2.wash();$('#hclean').hidden=true;tell('顏料就像你生活中的混亂，一點一滴消失了。',7)};
 const acts=makeActs(S,room,WORKS,me,boss,cam,R),mirror=makeMirror(S,room,me,cam),tv=makeTV(S),calmEyes=matchMedia('(prefers-reduced-motion:reduce)').matches;let swT=0;
 taps.push(tv.scr);$('#ig').href='https://www.instagram.com/'+IG+'/';if(PHOTO){$('#tvp').src=PHOTO;$('#tvp').hidden=false}
 /* 點電視：看全文 */
@@ -206,6 +211,10 @@ function updBoss(dt){const g={leg:.45,fur:1,lid:1,horn:0,sq:0};let walk=false;co
    case'nap':g.leg=.06;g.lid=.12;g.sq=Math.sin(bS.t*1.7)*.05-.04;g.horn=-.12;if(dP<3)say('nap',true);if(C.t<0)roam(.5);break;
    case'come':{const w=lookW;if(!w){roam(1);break}const q=standAt(w,1);if(near(q.x,q.z,1.9)||C.t<0){setBoss('guide');fx.boing();begin()}break}
    case'guide':{if(!lookW){roam(1);break}const q=standAt(lookW,1);near(q.x,q.z,1.6);g.leg=1.15;g.horn=.25+Math.sin(bS.t*2.3)*.2;if(Math.hypot(q.x-C.x,q.z-C.z)<.4)C.yaw=turn(C.yaw,Math.atan2(cam.position.x-C.x,cam.position.z-C.z),5,dt);break}
+   case'wipe':{const w=C.want;g.fur=1.15;if(C.path){const[x,z]=C.path[0];near(x,z,2.3);if(Math.hypot(x-C.x,z-C.z)<(C.path.length>1?.45:.2)||C.t<8)if(C.path.length>1&&C.t>=8)C.path.shift();else C.path=null;if(!C.path){C.wp=0;C.t=99;paint.wipeArt(w);fx.pop()}break}
+     C.wp+=dt;const k=C.wp,sx=Math.sin(k*5.2)*Math.min(.34,w.gw*.34),sy=Math.cos(k*2.1)*w.gh*.3;C.vx=C.vz=0;const q=from(w,.62,sx*.45);C.x=ease(C.x,q.x,7,dt);C.z=ease(C.z,q.z,7,dt);C.yaw=turn(C.yaw,Math.atan2(-w.n.x,-w.n.z)+Math.sin(k*5.2)*.25,9,dt);g.leg=1.7+.25*Math.sin(k*2.1+1.5);g.horn=.3+Math.sin(k*10)*.15;g.sq=Math.sin(k*10.4)*.05;
+     rag.visible=true;rag.position.copy(w.home).addScaledVector(w.n,.05).addScaledVector(w.r,sx);rag.position.y=w.home.y+sy;rag.rotation.set(0,w.ry,0);rag.rotateZ(Math.sin(k*5.2)*.35);
+     if(k>3.3&&!paint.onArt(w)||k>7){rag.visible=false;dirty.shift();dirtyT=.5;if(mode==='walk')tell('擦好了。',2.5);roam(1)}else if(paint.onArt(w)&&k>1)paint.wipeArt(w);break}
    case'sneak':{g.horn=.4;const w=C.want,q=from(w,.75,0);if(near(q.x,q.z,1.1)||C.t<0){C.art=w;w.stolen=true;B.hold.attach(w.mesh);w.mesh.position.set(0,w.gh/.6/2-.05,0);w.mesh.rotation.set(0,0,.1);fx.puff();say('steal');flee();setBoss('run',12)}break}
    case'run':g.horn=.5;if(near(C.tx,C.tz,1.7))flee();if(C.t<0)giveBack();break;
    case'proud':C.yaw=turn(C.yaw,toP,6,dt);g.leg=1.35;g.horn=1;if(C.t<0)roam(1);break;
@@ -299,7 +308,7 @@ const enter=quiet=>{ac??=new(window.AudioContext||window.webkitAudioContext)();a
 function hello(){talk('你好，歡迎光臨。',null,()=>talk('我是「混亂」本亂，AKA 你的館長。',null,()=>talk('慢慢逛。想看哪一幅，就點那幅畫。',[['開始逛',()=>{if(mode!=='intro')return;hush();mode='walk';document.body.classList.remove('look','intro');trail.length=0;roam(1)}]])))}
 function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(pr);R.setSize(w,h);cam.aspect=w/h;cam.fov=mode==='home'?(w<h?58:44):(w<h?68:50);cam.updateProjectionMatrix();const k=pr*.5;room.rt.setSize(w*k|0,h*k|0)}addEventListener('resize',()=>{size();draw()});
 let last=performance.now(),slow=0,n=0;
-function step(dt){if(lookW)lastW=lookW;updPlayer(dt);updBoss(dt);updWorld(dt);stepFalls(dt);if(started()&&mode!=='home'&&mode!=='draw'){acts.step(dt,P,mode==='look'?lookW:null,M);mirror.step(dt,P);tv.step(dt,P);if(!said.mir&&walking()&&sayT<=0&&Math.abs(P.z-mirror.z())<1.5&&P.x<0){said.mir=1;tell('鏡子裡的，是你，還是我？',5)}if(acts.glass.visible&&!(shot==='drink'&&dk>1.2)){B.hold.getWorldPosition(wp);acts.offerStep(wp.x,wp.y+.015,wp.z)}}paint.step(dt);updCam(dt);if(!mute&&auV<1&&!au.paused){auV=Math.min(1,auV+dt*.3);au.volume=auV}if(sayT>0&&(sayT-=dt)<=0)$('#say').classList.remove('on')}
+function step(dt){if(lookW)lastW=lookW;updPlayer(dt);updBoss(dt);updWorld(dt);stepFalls(dt);if(started()&&mode!=='home'&&mode!=='draw'){acts.step(dt,P,mode==='look'?lookW:null,M);mirror.step(dt,P);tv.step(dt,P);if(!said.mir&&walking()&&sayT<=0&&Math.abs(P.z-mirror.z())<1.5&&P.x<0){said.mir=1;tell('鏡子裡的，是你，還是我？',5)}if(acts.glass.visible&&!(shot==='drink'&&dk>1.2)){B.hold.getWorldPosition(wp);acts.offerStep(wp.x,wp.y+.015,wp.z)}}paint.step(dt);draw2.tick(dt);if(C.st!=='wipe')rag.visible=false;goWipe(dt);updCam(dt);if(!mute&&auV<1&&!au.paused){auV=Math.min(1,auV+dt*.3);au.volume=auV}if(sayT>0&&(sayT-=dt)<=0)$('#say').classList.remove('on')}
 function draw(){if(mode==='home')R.render(H0.S,cam);else{room.reflect(R,cam);mirror.render(R,P);R.render(S,cam)}}
 size();step(.016);
 /* 開場時把所有材質、貼圖先送進顯示卡 */
