@@ -9,6 +9,7 @@ import {makeActs} from './acts.js';
 import {makeMirror} from './mirror.js';
 import {makeTV,PHOTO} from './tv.js';
 import {makeAdmin} from './admin.js';
+import {makeHands} from './hands.js';
 import {enter as countIn} from './stats.js';
 for(const q of['#go','#goq'])document.querySelector(q).addEventListener('click',()=>countIn());
 import {PLACES,getRoom,makePlant} from './home.js';
@@ -56,7 +57,7 @@ $('#more').onclick=e=>{e.stopPropagation();const n=next;if(n){fx.pop();n()}};$('
 /* ============ 你 ============ */
 const P={x:0,z:14.3,yaw:0,pitch:-.1,face:Math.PI,go:null,v:0};let mode='title',lookW=null,shot='follow',homeK=null;
 const walking=()=>mode==='walk',started=()=>mode!=='title'&&mode!=='enter';
-const keys={},joy={x:0,y:0};
+const keys={},joy={x:0,y:0},hands=makeHands();
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#tv').hidden)$('#tvx').click();else if(!$('#price').hidden)$('#pb').click();else if(!$('#pin').hidden)$('#pinx').click();else if(!$('#admin').hidden)$('#admin .x').click();else if(!$('#list').hidden)$('#list .x').click();else if(!$('#detail').hidden)$('#d0').click();else if(mode==='look')leave();else if(mode==='home')goGallery();return}if((e.key===' '||e.key==='Enter')&&next&&document.activeElement===document.body){e.preventDefault();$('#more').click();return}if(!started())return;keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);
 /* 跟《阿姨的花市》同一套：左邊按住拖＝走路，其他地方滑＝轉頭（往右滑看右邊），點一下＝點東西 */
 {const c=R.domElement,pad=$('#pad'),nub=pad.firstElementChild,pt={};let jid=null;
@@ -65,7 +66,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#tv').hidden)$('#tvx'
  c.addEventListener('pointerdown',e=>{if(!started())return;try{c.setPointerCapture(e.pointerId)}catch{}const j=walking()&&e.pointerType!=='mouse'&&e.clientX<innerWidth*.45&&jid===null;pt[e.pointerId]={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,j,m:0,t:performance.now()};if(j)jid=e.pointerId});
  c.addEventListener('pointermove',e=>{const p=pt[e.pointerId];if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.m=Math.max(p.m,Math.hypot(e.clientX-p.x0,e.clientY-p.y0));if(p.m<8)return;
   if(p.j){const X=e.clientX-p.x0,Y=e.clientY-p.y0,l=Math.hypot(X,Y)||1,k=Math.min(l,50)/l;pad.style.left=p.x0-62+'px';pad.style.top=p.y0-62+'px';pad.style.bottom='auto';joy.x=X*k/50;joy.y=Y*k/50;nub.style.transform=`translate(${X*k}px,${Y*k}px)`}
-  else{if(mode==='home'){Q.yaw=clamp(Q.yaw-dx*.0026,-.62,.62);Q.pitch=clamp(Q.pitch-dy*.0022,-.42,.2)}else if(walking()){P.yaw-=dx*.0028;P.pitch=clamp(P.pitch-dy*.0024,-.5,.3)}p.x=e.clientX;p.y=e.clientY}});
+  else{if(mode==='home'){Q.yaw=clamp(Q.yaw-dx*.0026,-.62,.62);Q.pitch=clamp(Q.pitch-dy*.0022,-.42,.2)}else if(walking()){hands.turned(Math.abs(dx));P.yaw-=dx*.0028;P.pitch=clamp(P.pitch-dy*.0024,-.5,.3)}p.x=e.clientX;p.y=e.clientY}});
  const up=e=>{const p=pt[e.pointerId];if(!p)return;delete pt[e.pointerId];if(p.j)rest();if(e.type==='pointerup'&&p.m<8&&performance.now()-p.t<400)tap(e.clientX,e.clientY,e.pointerType!=='mouse')};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);addEventListener('blur',()=>{for(const k in pt)delete pt[k];for(const k in keys)keys[k]=0;rest()})}
 const ray=new T.Raycaster();
 let abc=0,abcT=0;function tapTitle(x,y){ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);const h=ray.intersectObject(room.facade)[0],p=h?.point;let k=-1;if(p&&p.y>2.35&&p.y<3.4)k=room.letters.findIndex(([a,b],i)=>p.x>=a-(i?0:.15)&&p.x<b+(i<3?0:.15));
@@ -245,7 +246,7 @@ let enT=0;function enterStep(dt){enT+=dt;const t=enT;room.face.uniforms.p.value=
   if(t>.1&&!enT.a&&!said.br){said.br=1;snd(70,210,2.2,'sawtooth',.05);snd(300,60,1.8,'triangle',.06)}
   if(t>3.1&&C.st==='greet'){setBoss('hello');hello()}if(k>=1){room.facade.visible=false;mode='intro';trail.length=0}}
 function updPlayer(dt){let f=0,s=0;if(started()&&mode!=='home'){f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x}
-  const push=Math.hypot(f,s)>.12;if(walking())P.yaw+=((keys.ArrowLeft||keys.KeyQ?1:0)-(keys.ArrowRight||keys.KeyE?1:0))*1.1*dt;
+  const push=Math.hypot(f,s)>.12;if(push&&walking())hands.walked(dt);if(walking())P.yaw+=((keys.ArrowLeft||keys.KeyQ?1:0)-(keys.ArrowRight||keys.KeyE?1:0))*1.1*dt;
   let vx=0,vz=0;const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);
   if(push&&walking()){P.go=P.after=null;const l=Math.max(1,Math.hypot(f,s));vx=(-sn*f+cs*s)/l*2.2;vz=(-cs*f-sn*s)/l*2.2}
   else if(P.go){const g=P.go,dx=g.x-P.x,dz=g.z-P.z,d=Math.hypot(dx,dz);g.t+=dt;if(g.t>.5){if(g.last-d<.05)g.stop=1;g.last=d;g.t=0}if(d<.05||(g.stop&&mode!=='look')){P.go=null;const fn=P.after;P.after=null;if(fn)fn()}else{const v=Math.min(mode==='look'&&d>2?3.4:2.2,d*3.2+.15);vx=dx/d*v;vz=dz/d*v}}
@@ -305,7 +306,7 @@ $('#admin .x').onclick=()=>{$('#admin').hidden=true;useLook(LOOK)};
 $('#list .x').onclick=()=>{$('#list').hidden=true};$('#bList').onclick=openList;$('#exit').onclick=()=>leave();
 $('#bSnd').onclick=e=>{mute=!mute;if(mute)au.pause();else music();e.currentTarget.setAttribute('aria-pressed',mute);e.currentTarget.textContent=mute?'開聲':'靜音'};
 const enter=quiet=>{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume?.();mute=quiet;$('#bSnd').setAttribute('aria-pressed',mute);$('#bSnd').textContent=mute?'開聲':'靜音';music();mode='enter';enT=0;room.sign.visible=true;$('#title').hidden=true;document.body.classList.add('play','look','intro')};$('#go').onclick=()=>enter(false);$('#goq').onclick=()=>enter(true);
-function hello(){talk('你好，歡迎光臨。',null,()=>talk('我是「混亂」本亂，AKA 你的館長。',null,()=>talk('慢慢逛。想看哪一幅，就點那幅畫。',[['開始逛',()=>{if(mode!=='intro')return;hush();mode='walk';document.body.classList.remove('look','intro');trail.length=0;roam(1)}]])))}
+function hello(){talk('你好，歡迎光臨。',null,()=>talk('我是「混亂」本亂，AKA 你的館長。',null,()=>talk('慢慢逛。想看哪一幅，就點那幅畫。',[['開始逛',()=>{if(mode!=='intro')return;hush();mode='walk';document.body.classList.remove('look','intro');trail.length=0;roam(1);hands.show()}]])))}
 function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(pr);R.setSize(w,h);cam.aspect=w/h;cam.fov=mode==='home'?(w<h?58:44):(w<h?68:50);cam.updateProjectionMatrix();const k=pr*.5;room.rt.setSize(w*k|0,h*k|0)}addEventListener('resize',()=>{size();draw()});
 let last=performance.now(),slow=0,n=0;
 function step(dt){if(lookW)lastW=lookW;updPlayer(dt);updBoss(dt);updWorld(dt);stepFalls(dt);if(started()&&mode!=='home'&&mode!=='draw'){acts.step(dt,P,mode==='look'?lookW:null,M);mirror.step(dt,P);tv.step(dt,P);if(!said.mir&&walking()&&sayT<=0&&Math.abs(P.z-mirror.z())<1.5&&P.x<0){said.mir=1;tell('鏡子裡的，是你，還是我？',5)}if(acts.glass.visible&&!(shot==='drink'&&dk>1.2)){B.hold.getWorldPosition(wp);acts.offerStep(wp.x,wp.y+.015,wp.z)}}paint.step(dt);draw2.tick(dt);if(C.st!=='wipe')rag.visible=false;goWipe(dt);updCam(dt);if(!mute&&auV<1&&!au.paused){auV=Math.min(1,auV+dt*.3);au.volume=auV}if(sayT>0&&(sayT-=dt)<=0)$('#say').classList.remove('on')}
