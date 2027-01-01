@@ -16,7 +16,7 @@ const $=s=>document.querySelector(s),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),pi
 const turn=(a,b,k,dt)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*(1-Math.exp(-k*dt))};
 
 /* 旁白小字 */
-const SAY={proud:['館長被稱讚，腿變長了','館長現在覺得自己是大師'],angry:['館長炸毛了'],nap:['這不是作品，是館長在睡覺'],snore:['再摸五分鐘','館長睡得很熟'],steal:['有人偷畫……是館長偷自己的畫'],back:['掛歪了，點一下扶正'],straight:['正了'],paint:['那是真的畫欸……館長等一下會擦掉'],rain:['室內有雨，館長說這叫沉浸式體驗'],blink:['牠先眨眼，你贏了']};
+const SAY={proud:['館長被稱讚，腿變長了','館長現在覺得自己是大師'],angry:['館長炸毛了'],nap:['這不是作品，是館長在睡覺'],snore:['再摸五分鐘','館長睡得很熟'],steal:['有人偷畫……是館長偷自己的畫'],back:['掛歪了，點一下扶正'],straight:['正了'],paint:['那是真的畫欸……記得幫我擦乾淨。'],rain:['室內有雨，館長說這叫沉浸式體驗'],blink:['牠先眨眼，你贏了']};
 
 /* ============ 場景 ============ */
 let PLAN=null;try{PLAN=JSON.parse(localStorage.getItem('rouy-plan')||'null')}catch{}
