@@ -15,4 +15,4 @@ export const WORKS=[
  {k:'some',big:1,t:'CHAOS. Sometimes',s:'41 × 31.5 cm',say:['混亂並不是無時無刻影響著你。','有時候，也只是靜靜的、平靜的……']},
  {k:'rift',big:1,t:'CHAOS. Rift',s:'45 × 60.5 cm',say:['時間與空間裂開一條縫，混亂從那邊過來，試圖綁住他的腳。','但是他沒有回頭。','即便背後有危險，但也影響不到他……']},
  {k:'white',big:1,t:'The Last White',s:'45 × 60.5 cm',say:['黑色的混亂，一點一點地侵蝕著他。','站在剩下的白上面，他很小。','但他仍勇敢地看著……']},
- {k:'dangle',big:1,y:2027,t:'CHAOS. Dangle',s:'40 × 30 cm',say:[]}];
+ {k:'dangle',big:1,y:2027,t:'CHAOS. Dangle',s:'40 × 30 cm',say:['影響，通過思緒、想法、生活中任何人事物傳遞給你。','就像被懸掛著，任由混亂擺盪……']}];
