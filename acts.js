@@ -132,41 +132,37 @@ export function makeActs(S,room,WORKS,me,boss,cam,R){
       float a=hw*.985+wob*smoothstep(0.,.35,s)-nar*.35+.10*smoothstep(fall-.16,fall+.04,s)-abs(x);float ga=(.5-abs(u)-.10-nar*.75+.20*smoothstep(fall-.13,fall+.03,s))*hw/2.6*1.3+max(0.,stop+.05-s)*.9;a=min(a,ga);float b=(min(tip,fall+.07)-s)*.5;float k0=.05,h0=clamp(.5+.5*(a-b)/k0,0.,1.);float st=mix(a,b,h0)-k0*h0*(1.-h0);
       float R=hd-fall+.10;vec2 d=vec2(x/1.02,max(0.,s-fall)*1.02);float pd=(R>.02?R*.84+min(R,.9)*(.62*(ns(vec2(x*1.25+2.3,s*1.25))-.5)+.20*(ns(vec2(x*3.1+8.,s*3.1))-.5))-length(vec2(max(0.,abs(d.x)-hw*.62*smoothstep(0.,.3,R)),d.y)):-1.)*.8;if(s<fall-.03)pd=min(pd,(s-fall+.03)*2.);
       float k=.10,h=clamp(.5+.5*(st-pd)/k,0.,1.);return mix(pd,st,h)+k*h*(1.-h);}
-    /* 硬殼一片一片的裂縫：x＝離裂縫多遠，y＝這片的編號 */
-    vec2 vor(vec2 p){vec2 i=floor(p),g=fract(p);float a=9.,b=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),k=i+o;vec2 d=o+.12+.76*vec2(h1(k),h1(k+31.7))-g;float l=length(d);if(l<a){b=a;a=l;id=h1(k+9.1);}else if(l<b)b=l;}return vec2(b-a,id);}
-    vec3 heat(float T){vec3 c=mix(vec3(.012,.0065,.0065),vec3(.13,.007,.003),smoothstep(.10,.30,T));c=mix(c,vec3(.58,.040,.006),smoothstep(.28,.48,T));c=mix(c,vec3(.95,.21,.012),smoothstep(.46,.66,T));c=mix(c,vec3(1.,.55,.05),smoothstep(.64,.84,T));return mix(c,vec3(1.,.86,.40),smoothstep(.84,1.02,T));}
+    /* 顏色直接取自 Dangle 下半部：深褐紅、紅、橘、土黃、亮黃 */
+    vec3 heat(float T){vec3 c=mix(vec3(.042,.011,.008),vec3(.20,.020,.008),smoothstep(.10,.26,T));c=mix(c,vec3(.50,.044,.016),smoothstep(.24,.38,T));c=mix(c,vec3(.58,.105,.020),smoothstep(.42,.56,T));c=mix(c,vec3(.66,.225,.032),smoothstep(.58,.70,T));c=mix(c,vec3(.74,.41,.048),smoothstep(.72,.84,T));return mix(c,vec3(.80,.58,.075),smoothstep(.88,1.02,T));}
     float hgt(vec2 c,float f){float fl=step(fall,c.y),e=clamp(f/mix(.065,.13,fl),0.,1.);vec2 w=vec2(c.x*5.5,c.y*mix(1.5,3.2,fl)-t*mix(.55,.10,fl));return mix(.026,.040,fl)*sqrt(e*(2.-e)+1e-4)+e*(mix(.012,.022,fl)*n2(w+ns(c*3.)*1.2)+.004*ns(w*3.3));}
-    void main(){vec2 c=q;float f=fld(c);float aa=fwidth(f)+.002,m=smoothstep(0.,aa*1.5,f);if(c.y<-.01)discard;float gl=exp(min(f,0.)*13.)*smoothstep(-.34,-.05,f)*(.34+.07*sin(t*1.3+c.x*4.)+.05*sin(t*2.9));if(m<.01){if(gl<.015)discard;gl_FragColor=vec4(1.,.20,.018,gl*.95);
+    void main(){vec2 c=q;float f=fld(c);float aa=fwidth(f)+.002,m=smoothstep(0.,aa*1.5,f);if(c.y<-.01)discard;float gl=exp(min(f,0.)*13.)*smoothstep(-.34,-.05,f)*(.34+.07*sin(t*1.3+c.x*4.)+.05*sin(t*2.9));if(m<.01){if(gl<.015)discard;gl_FragColor=vec4(.48,.10,.022,gl*.60);
       #include <colorspace_fragment>
       return;}
       float d=.007,h=hgt(c,f);float hx=(hgt(c+vec2(d,0.),fld(c+vec2(d,0.)))-h)/d,hs=(hgt(c+vec2(0.,d),fld(c+vec2(0.,d)))-h)/d;float fl=smoothstep(fall-.07,fall+.03,c.y);
       vec3 N0=normalize(mix(nn,vec3(0.,1.,0.),fl)),S0=normalize(mix(vec3(0.,-1.,0.),nn,fl)),N=normalize(N0-rr*hx*1.15-S0*hs*1.15),Vw=normalize(cameraPosition-wp);
-      vec2 wr=vec2(n2(c*3.1+t*.02),n2(c*3.1+5.2-t*.015))-.5;vec2 pw=vec2(c.x*8.5+wr.x*1.6,c.y*2.5-t*.34+wr.y*1.5),pf=vec2(c.x*4.3+wr.x*2.3,(c.y-fall)*4.3-t*.055+wr.y*2.3);vec2 P=mix(pw,pf,fl);
-      vec2 P0=P;P+=(vec2(ns(P*1.7+3.),ns(P*1.7+9.))-.5)*.75+(vec2(ns(P*5.+1.),ns(P*5.+6.))-.5)*.16;vec2 v1=vor(P*vec2(1.,mix(1.,.78,fl))),vs=vor(P*2.7+wr*3.+11.);float fib=ns(vec2(c.x*70.+wr.x*9.,c.y*3.2-t*.55)),flw=n2(vec2(c.x*3.4+wr.x*2.,(c.y*mix(1.,2.6,fl))-t*mix(.30,.05,fl)));
-      float cen=clamp(f/mix(.055,.16,fl),0.,1.),cov=mix(.42+.30*(1.-cen),.80+.25*(1.-cen),fl);
-      /* 殼：大裂縫亮、小裂紋暗紅；流動快的地方殼比較少 */
-      float cr=smoothstep(.02+.16*flw,.10+.42*flw*flw+.05,v1.x+(fib-.5)*.08)*smoothstep(1.02-cov,1.30-cov,.55*v1.y+.55*flw+.12);float fine=smoothstep(.11,.015,vs.x);
-      float T=.60+.34*(flw-.35)+.16*cen*(1.-fl)+.10*(fib-.5)*(1.-fl)+.05*sin(t*1.1+v1.y*6.283);T=max(T,.98*smoothstep(.05+.10*flw,.0,v1.x)*(.50+.62*flw));T=mix(T,.10+.10*v1.y+.26*fine*(1.-.5*v1.y)+.20*smoothstep(.34,.10,v1.x),cr);T*=mix(.72,1.,smoothstep(0.,.030,f));
-      float hh=cr*(.018+.010*v1.y)-fine*cr*.006+.005*ns(c*95.)*cr;vec3 dx=dFdx(wp),dy=dFdy(wp),r1=cross(dy,N),r2=cross(N,dx);float dt0=dot(dx,r1);vec3 gr=sign(dt0)*(dFdx(hh)*r1+dFdy(hh)*r2);N=normalize(abs(dt0)*N-gr*.9);
-      vec3 L=normalize(vec3(0.,1.,0.)*.85+nn*.55-rr*.15),L2=normalize(vec3(0.,1.,0.)*.5+nn*.8+rr*.6);float df=max(dot(N,L),0.)*.75+max(dot(N,L2),0.)*.35+.12;
-      vec3 col=heat(T)*(1.+.10*sin(t*1.9+c.x*3.))+vec3(.040,.026,.024)*(.35+1.1*ns(c*42.))*df*cr;
-      float sp=pow(max(dot(N,normalize(L+Vw)),0.),70.)*.95+pow(max(dot(N,normalize(L2+Vw)),0.),34.)*.30;vec3 rf=reflect(-Vw,N);float fr=(.03+.34*pow(1.-max(dot(N,Vw),0.),3.))*mix(1.,.45,cr);col+=vec3(1.,.92,.80)*sp*mix(.85,.14,cr)*(1.-3.6*fl*(1.-fl))+fr*mix(vec3(.13,.09,.16),vec3(.62,.50,.42),smoothstep(.15,.6,rf.y+.25*(ns(rf.xz*5.+wp.xz*2.)-.5)));
-      col=mix(heat(.50)*.9,col,smoothstep(0.,.018,f));
+      /* 大片大片的顏色慢慢混在一起；地上順著畫裡橫的筆觸走。沒有裂縫 */
+      vec2 wr=vec2(n2(c*1.5+t*.018),n2(c*1.5+5.2-t*.014))-.5;vec2 P=mix(vec2(c.x*10.5+wr.x*2.4,c.y*1.7-t*.30+wr.y*1.6),vec2(c.x*2.1+wr.x*3.0,(c.y-fall)*6.2-t*.085+wr.y*3.2),fl);P+=(vec2(ns(P*1.3+4.),ns(P*1.3+8.))-.5)*.9;
+      float v=n2(P+3.),w2=ns(P*.62+vec2(17.,4.)+wr),br=ns(mix(vec2(c.x*34.+wr.x*8.,c.y*2.4-t*.30),vec2(c.x*2.6+wr.x*3.,(c.y-fall)*30.+wr.y*9.-t*.3),fl));
+      float cen=clamp(f/mix(.06,.20,fl),0.,1.),cr=smoothstep(.58,.76,w2)*.85;
+      float T=.10+.84*smoothstep(.16,.90,v)+.26*(br-.5)+.03*sin(t*.9+v*9.);T=mix(T,.10+.16*v,cr);T*=mix(.62,1.,cen);
+      float hh=.014*v+.006*cr+.0016*br;vec3 dx=dFdx(wp),dy=dFdy(wp),r1=cross(dy,N),r2=cross(N,dx);float dt0=dot(dx,r1);vec3 gr=sign(dt0)*(dFdx(hh)*r1+dFdy(hh)*r2);N=normalize(abs(dt0)*N-gr*.9);
+      vec3 L=normalize(vec3(0.,1.,0.)*.85+nn*.55-rr*.15),L2=normalize(vec3(0.,1.,0.)*.5+nn*.8+rr*.6);float df=max(dot(N,L),0.)*.42+max(dot(N,L2),0.)*.26+.62;
+      vec3 col=heat(T)*df*1.12;float sp=pow(max(dot(N,normalize(L+Vw)),0.),80.)*.75+pow(max(dot(N,normalize(L2+Vw)),0.),40.)*.22;vec3 rf=reflect(-Vw,N);float fr=.02+.26*pow(1.-max(dot(N,Vw),0.),3.);
+      col+=vec3(1.,.90,.74)*sp*(1.-3.6*fl*(1.-fl))+fr*mix(vec3(.10,.05,.07),vec3(.60,.46,.36),smoothstep(.15,.6,rf.y+.18*(ns(rf.xz*4.+wp.xz*1.6)-.5)));col=mix(vec3(.16,.020,.008),col,smoothstep(0.,.022,f));
       gl_FragColor=vec4(col,m);
       #include <colorspace_fragment>
     }`});
   const spill=(()=>{const g=new T.PlaneGeometry(1,1,1,60),m=mesh(g,spillM);m.frustumCulled=false;m.visible=false;m.renderOrder=3;S.add(m);S.userData.noReflect.push(m);return m})();
   const fitSpill=w=>{const fall=EYE-w.gh/2,p=spill.geometry.attributes.position,uv=spill.geometry.attributes.uv,R=.07,c=V();for(let j=0;j<=60;j++){const s=j/60*SPL;let y,n;if(s<fall-R){y=fall-s;n=-.028}else{const a=(s-fall+R)/R;if(a<1.5708){y=R-Math.sin(a)*R+.004;n=-.028+(1-Math.cos(a))*R}else{y=.004;n=-.028+R+(a-1.5708)*R}}
       for(let i=0;i<2;i++){const x=(i-.5)*SPW,o=j*2+i;c.copy(w.home).addScaledVector(w.r,x).addScaledVector(w.n,n+.004);p.setXYZ(o,c.x,y,c.z);uv.setXY(o,x,s)}}p.needsUpdate=uv.needsUpdate=true;spillM.uniforms.fall.value=fall;spillM.uniforms.hw.value=w.gw/2;spillM.uniforms.rr.value.copy(w.r);spillM.uniforms.nn.value.copy(w.n)};
-  // 畫面四周的黑毛邊，右上角藏著一隻眼睛
-  const furM=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{k:{value:0},t:{value:0},as:{value:.5},bl:{value:1}},vertexShader:`varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`uniform float k,t,as,bl;varying vec2 q;${NOISE}
+  // 畫面四周的黑毛邊
+  const furM=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{k:{value:0},t:{value:0},as:{value:.5}},vertexShader:`varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader:`uniform float k,t,as;varying vec2 q;${NOISE}
     float box(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
     float furry(vec2 p,vec2 b,float N,float L,float sd){vec2 d=abs(p)-b;bool side=d.x>d.y;float a=side?p.y:p.x,sg=side?sign(p.x):sign(p.y)+3.;float u=a*N+sin(a*9.+t*.9+sg)*.35+sd,i=floor(u),f=abs(fract(u)-.5)*2.,ln=L*(.25+.75*h1(vec2(i,sg+sd)))*(1.+.18*sin(t*1.7+i*1.3));float e=box(p,b)+ln*(1.-f);return e;}
     void main(){float w=min(as,1.);vec2 p=vec2(q.x*as,q.y)/w;float H=1./w,A=as/w;float an=-.085*k;mat2 R=mat2(cos(an),-sin(an),sin(an),cos(an));vec2 z=R*p;float grow=mix(-.42,.0,k)+.008*sin(t*1.1);vec2 b=vec2(A-.095-grow,H-.135-grow);
-      float e=max(furry(z,b,24.,.105,1.),furry(z,b,39.,.07,5.));vec2 ey=vec2(A-.135,H*.56);float de=.15*k-length((p-ey)*vec2(1.,.95));{float a=atan(p.y-ey.y,p.x-ey.x)*9.;float f=abs(fract(a)-.5)*2.;e=max(e,de+.045*k*(.3+.7*h1(vec2(floor(a),9.)))*(1.-f));}
+      float e=max(furry(z,b,24.,.105,1.),furry(z,b,39.,.07,5.));
       float aa=fwidth(e)*1.2;float m=smoothstep(-aa,aa,e);if(m<.004)discard;vec2 dz=abs(z)-b;vec2 zz=dz.x>dz.y?vec2(z.x*7.,z.y*85.):vec2(z.y*7.,z.x*85.);float br=ns(zz+ns(z*6.)*4.)*.6+ns(zz*vec2(2.3,1.9)+7.)*.4;vec3 c=vec3(.0055,.0052,.0072)+vec3(.016,.016,.020)*smoothstep(.55,.85,br);
-      vec2 o=(p-ey)/(.066*k+1e-4);o+=(vec2(ns(o*3.+2.),ns(o*3.+8.))-.5)*.14;float r=length(vec2(o.x,o.y/max(.06,bl)));c=mix(c,vec3(.78,.68,.05),smoothstep(1.05,.97,r)*step(.3,k));vec2 pu=o-vec2(.10*sin(t*.5),.08*cos(t*.7)-.05);float r2=length(vec2(pu.x,pu.y/max(.06,bl)));c=mix(c,vec3(.10,.006,.006),smoothstep(.56,.50,r2)*step(.3,k));c=mix(c,vec3(.50,.05,.02),smoothstep(.36,.30,r2)*step(.3,k));c=mix(c,vec3(.01),smoothstep(.17,.12,r2)*step(.3,k));
       gl_FragColor=vec4(c,m);
       #include <colorspace_fragment>
     }`});
@@ -212,7 +208,7 @@ export function makeActs(S,room,WORKS,me,boss,cam,R){
     // Dangle
     const dg=w&&w.k==='dangle'?w:null;if(dg&&dW!==dg){dW=dg;fitSpill(dg);hang.pv.position.copy(dg.home).addScaledVector(dg.r,dg.gw/2+.50).addScaledVector(dg.n,.62);hang.pv.position.y=H;hang.pv.rotation.y=dg.ry-.25}
     if(dW){dk=dg?dk+dt:0;dh=clamp(dh+(dg&&dk>.35?dt*(dh<EYE-dW.gh/2?.62:.50*(1.12-sm(1,2.75,dh)*.8)):-dt*2),0,2.6);spill.visible=dh>0;spillM.uniforms.hd.value=dh;spillM.uniforms.t.value=tt;
-      df=clamp(df+(dg&&dk>.5?dt/1.5:-dt/.9),0,1);fur.visible=df>0;const fu=furM.uniforms;fu.k.value=sm(0,1,df);fu.t.value=tt;fu.as.value=cam.aspect;const bk=tt%4.3;fu.bl.value=bk<.16?Math.abs(bk/.08-1)*.94+.06:1;
+      df=clamp(df+(dg&&dk>.5?dt/1.5:-dt/.9),0,1);fur.visible=df>0;const fu=furM.uniforms;fu.k.value=sm(0,1,df);fu.t.value=tt;fu.as.value=cam.aspect;
       const down=dg&&dk>1.15;if(down&&!dIn){dIn=true;dv=0;dsv=.9}if(!down&&dIn&&!dg)dIn=false;const to=dIn?0:2.6;for(let i=0;i<2;i++){const h=dt/2;dv+=((to-dy)*(dIn?46:9)-dv*(dIn?4.2:5))*h;if(dIn)dv=Math.max(dv,-5.2);dy+=dv*h;dsv+=(-dsw*7.5-dsv*.28)*h;dsw+=dsv*h}
       hang.pv.visible=dy<2.5;hang.g.position.y=-(H-2.80)+dy;hang.pv.rotation.z=dsw*.16+Math.sin(tt*.8)*.012;hang.pv.rotation.x=Math.sin(tt*.63)*.02;hang.arms.forEach((a,i)=>a.rotation.x=-2.5+Math.sin(tt*1.6+i*1.9)*.12-clamp(dv*.12,-.5,.5));hang.sh.visible=hang.pv.visible&&dy<1.4;hang.sh.position.set(hang.pv.position.x,.0075,hang.pv.position.z);hang.sh.material.opacity=1-clamp(dy/1.4,0,1);
       if(!dg&&dh<=0&&df<=0&&!hang.pv.visible)dW=null}
