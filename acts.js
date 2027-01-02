@@ -1,5 +1,5 @@
 /* 每幅畫自己的小戲：牆上染色、星空、地上的黑液體、傀儡線、牛奶 */
-import {T,V,rnd,mesh,Bend,paint} from './parts.js';
+import {T,V,rnd,mesh,Bend,paint,makeVisitor} from './parts.js';
 import * as RM from './room.js';
 const {WALL,Z0,H,EYE}=RM,ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const NOISE=`float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}`;
@@ -119,6 +119,47 @@ export function makeActs(S,room,WORKS,me,boss,cam,R){
   const tipM=new T.MeshStandardMaterial({color:'#0b0910',roughness:.6});
   const TEN=[{p:[.03,.552],d:[-.30,.02,.30],q:[[-.36,.60,.12],[-.27,.66,-.13],[-.06,.70,-.24],[.09,.71,-.222]],r:.047,w:0},{p:[.97,.43],d:[.26,.03,.30],q:[[.30,1.02,.14],[.21,.96,-.07],[.05,.90,-.2],[-.10,.87,-.182]],r:.046,w:.35},{p:[.97,.668],d:[.28,-.06,.34],q:[[.37,.36,.12],[.25,.36,-.14],[.05,.39,-.258],[-.13,.42,-.232]],r:.044,w:.7},{p:[.205,.31],d:[-.10,-.01,.22],q:[[-.30,1.10,.12],[-.20,1.03,-.05],[-.06,1.00,-.145],[.05,1.01,-.135]],r:.034,w:1.1}]
     .map(q=>{const b=new Bend(q.r,q.r*.3,tenM,54,12);b.tip.material=tipM;b.visible=false;S.add(b);return Object.assign(q,{b,g:0,ink:0,tg:q.q.map(()=>V())})});let eW=null,ek=0;
+  /* ---- CHAOS. Dangle：橘色灑到地上、畫面長出毛邊、天花板掉下一個倒吊的人 ---- */
+  // 一整片：從畫的下緣沿著牆流下來，轉到地板上往外鋪開
+  const SPW=3.6,SPL=3.3,spillM=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{t:{value:0},hd:{value:0},fall:{value:1},hw:{value:.6}},
+    vertexShader:`varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float t,hd,fall,hw;varying vec2 q;${NOISE}
+    float wd(float s){return hw*.97+max(0.,s-fall+.02)*.62+.10*smoothstep(fall-.25,fall+.1,s);}
+    float inn(vec2 c,float e){e-=.5;float w=wd(c.y)*(1.+e*.22*step(.02,c.y))-max(0.,c.y-hd+.5)*.55;return step(abs(c.x),w)*step(c.y,hd+e*.34)*step(0.,c.y+.03);}
+    vec3 pal(float r,float b){vec3 a=r<.30?vec3(.60,.055,.018):r<.58?vec3(.73,.145,.018):r<.78?vec3(.80,.27,.022):r<.92?vec3(.88,.50,.04):vec3(.20,.035,.014);return a*(.62+.62*b);}
+    void main(){float s=q.y,go=hd-t*.045;vec3 col=vec3(.040,.013,.012);float al=0.;
+      {float y=s-go,r=floor(y/.05);float er=h1(vec2(r,9.)),ys=(r+.5)*.05+go;al=inn(vec2(q.x,ys),er)*inn(vec2(q.x*1.06,ys+.03),er)*smoothstep(-.01,.03,s);}
+      for(int k=0;k<2;k++){float fk=float(k),hh=.062+fk*.018,y=s-go+fk*.031,yy=y+.010*sin(q.x*7.+fk*2.)+.006*ns(vec2(q.x*14.,y*9.)),r=floor(yy/hh),f=fract(yy/hh)-.5,sd=h1(vec2(r,fk*7.+1.)),L=.26+.34*h1(vec2(r,fk+4.)),x=q.x+sd*3.,c=floor(x/L),g=fract(x/L);vec2 id=vec2(c,r+fk*57.);float rr=h1(id+.7);
+        vec2 ce=vec2((c+.5)*L-sd*3.,(r+.5)*hh+go-fk*.031);float on=inn(ce,h1(id+5.1));float br=ns(vec2(q.x*7.+rr*40.,yy*190.)),br2=ns(vec2(q.x*26.+rr*9.,yy*70.));
+        float end=smoothstep(0.,.05+.05*br,g)*smoothstep(1.,.80-.16*br,g),ed=smoothstep(.5,.36,abs(f)+(br2-.5)*.16);float a=on*end*ed*smoothstep(.10,.34,br+.42*(1.-g)+.1)*step(.10,rr);
+        vec3 cc=pal(h1(id+2.3),br*.7+br2*.3);cc=mix(cc,vec3(.95,.62,.07),smoothstep(.72,.95,br)*.5*step(.5,rr));cc*=1.-.30*smoothstep(.05,-.45,f);col=mix(col,cc,a);al=max(al,a);}
+      if(al<.02)discard;float sh=mix(1.,.80,smoothstep(.0,.12,s)*smoothstep(fall+.05,fall-.1,s));gl_FragColor=vec4(col*sh*1.05,al);
+      #include <colorspace_fragment>
+    }`});
+  const spill=(()=>{const g=new T.PlaneGeometry(1,1,1,60),m=mesh(g,spillM);m.frustumCulled=false;m.visible=false;m.renderOrder=3;S.add(m);S.userData.noReflect.push(m);return m})();
+  const fitSpill=w=>{const fall=EYE-w.gh/2,p=spill.geometry.attributes.position,uv=spill.geometry.attributes.uv,R=.07,c=V();for(let j=0;j<=60;j++){const s=j/60*SPL;let y,n;if(s<fall-R){y=fall-s;n=-.028}else{const a=(s-fall+R)/R;if(a<1.5708){y=R-Math.sin(a)*R+.004;n=-.028+(1-Math.cos(a))*R}else{y=.004;n=-.028+R+(a-1.5708)*R}}
+      for(let i=0;i<2;i++){const x=(i-.5)*SPW,o=j*2+i;c.copy(w.home).addScaledVector(w.r,x).addScaledVector(w.n,n+.004);p.setXYZ(o,c.x,y,c.z);uv.setXY(o,x,s)}}p.needsUpdate=uv.needsUpdate=true;spillM.uniforms.fall.value=fall;spillM.uniforms.hw.value=w.gw/2};
+  // 畫面四周的黑毛邊，右上角藏著一隻眼睛
+  const furM=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{k:{value:0},t:{value:0},as:{value:.5},bl:{value:1}},vertexShader:`varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader:`uniform float k,t,as,bl;varying vec2 q;${NOISE}
+    float box(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+    float furry(vec2 p,vec2 b,float N,float L,float sd){vec2 d=abs(p)-b;bool side=d.x>d.y;float a=side?p.y:p.x,sg=side?sign(p.x):sign(p.y)+3.;float u=a*N+sin(a*9.+t*.9+sg)*.35+sd,i=floor(u),f=abs(fract(u)-.5)*2.,ln=L*(.25+.75*h1(vec2(i,sg+sd)))*(1.+.18*sin(t*1.7+i*1.3));float e=box(p,b)+ln*(1.-f);return e;}
+    void main(){float w=min(as,1.);vec2 p=vec2(q.x*as,q.y)/w;float H=1./w,A=as/w;float an=-.085*k;mat2 R=mat2(cos(an),-sin(an),sin(an),cos(an));vec2 z=R*p;float grow=mix(-.42,.0,k)+.008*sin(t*1.1);vec2 b=vec2(A-.095-grow,H-.135-grow);
+      float e=max(furry(z,b,24.,.105,1.),furry(z,b,39.,.07,5.));vec2 ey=vec2(A-.135,H*.56);float de=.15*k-length((p-ey)*vec2(1.,.95));{float a=atan(p.y-ey.y,p.x-ey.x)*9.;float f=abs(fract(a)-.5)*2.;e=max(e,de+.045*k*(.3+.7*h1(vec2(floor(a),9.)))*(1.-f));}
+      float aa=fwidth(e)*1.2;float m=smoothstep(-aa,aa,e);if(m<.004)discard;vec2 dz=abs(z)-b;vec2 zz=dz.x>dz.y?vec2(z.x*7.,z.y*85.):vec2(z.y*7.,z.x*85.);float br=ns(zz+ns(z*6.)*4.)*.6+ns(zz*vec2(2.3,1.9)+7.)*.4;vec3 c=vec3(.0055,.0052,.0072)+vec3(.016,.016,.020)*smoothstep(.55,.85,br);
+      vec2 o=(p-ey)/(.066*k+1e-4);o+=(vec2(ns(o*3.+2.),ns(o*3.+8.))-.5)*.14;float r=length(vec2(o.x,o.y/max(.06,bl)));c=mix(c,vec3(.78,.68,.05),smoothstep(1.05,.97,r)*step(.3,k));vec2 pu=o-vec2(.10*sin(t*.5),.08*cos(t*.7)-.05);float r2=length(vec2(pu.x,pu.y/max(.06,bl)));c=mix(c,vec3(.10,.006,.006),smoothstep(.56,.50,r2)*step(.3,k));c=mix(c,vec3(.50,.05,.02),smoothstep(.36,.30,r2)*step(.3,k));c=mix(c,vec3(.01),smoothstep(.17,.12,r2)*step(.3,k));
+      gl_FragColor=vec4(c,m);
+      #include <colorspace_fragment>
+    }`});
+  const fur=(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const m=mesh(g,furM);m.frustumCulled=false;m.visible=false;m.renderOrder=999;S.add(m);S.userData.noReflect.push(m);return m})();
+  // 倒吊的人：兩條毛繩綁著腳，紅黑色的線從頭垂到地板
+  const hang=(()=>{const g=new T.Group(),o=makeVisitor(),bkf=new T.MeshStandardMaterial({color:'#0b0a0d',roughness:.9});o.userData.pose(.2,0);o.userData.arms.forEach((a,i)=>a.rotation.set(-2.5,0,(i?1:-1)*.5));o.rotation.z=Math.PI;o.scale.setScalar(.86);g.add(o);
+    const rope=()=>{const P=[],I=[],N=[],L=2.6;const q=new T.Group();q.add(mesh(new T.CylinderGeometry(.013,.013,L,8,1,true),bkf,[0,L/2,0]));for(let i=0;i<620;i++){const y=Math.random()*L,a=rnd(6.283),x=Math.cos(a),z=Math.sin(a),l=rnd(.040,.022),d=rnd(.014,-.02),b=P.length/3;P.push(x*.011-z*.0045,y,z*.011+x*.0045,x*.011+z*.0045,y,z*.011-x*.0045,x*l,y+d,z*l);N.push(x,0,z,x,0,z,x,0,z);I.push(b,b+1,b+2)}const h=new T.BufferGeometry();h.setAttribute('position',new T.Float32BufferAttribute(P,3));h.setAttribute('normal',new T.Float32BufferAttribute(N,3));h.setIndex(I);const mt=bkf.clone();mt.side=T.DoubleSide;q.add(mesh(h,mt));return q};
+    for(const s of[-1,1]){const q=rope();q.position.set(s*.085,-.03,0);q.rotation.z=-s*.022;g.add(q)}
+    const th=(ph,r,mt)=>{const p=[];for(let i=0;i<=40;i++){const k=i/40;p.push(V(.05*Math.sin(k*3.2)-.12*k*k+Math.cos(k*34+ph)*.0065,-1.36-k*1.7,.02+Math.sin(k*34+ph)*.0065))}return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p),150,r,6),mt)};g.add(th(0,.0085,bkf),th(Math.PI,.0075,new T.MeshStandardMaterial({color:'#b3261c',roughness:.55})));
+    const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);const sh=mesh(new T.PlaneGeometry(.95,.95),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.visible=false;sh.renderOrder=4;S.add(sh);S.userData.noReflect.push(sh);
+    const pv=new T.Group();g.position.y=-(H-2.80);pv.add(g);pv.visible=false;S.add(pv);return{pv,g,o,sh,arms:o.userData.arms}})();
+  let dW=null,dk=0,dh=0,df=0,dy=2.6,dv=0,dsw=0,dsv=0,dIn=false;
   let pa=0,pf=0,pk=0,fade=0,pW=null;
   const X=V(),Yv=V(),qA=new T.Quaternion(),lip=V(),hv=V();
   let cur=null,amt=0,tt=0,pull=0,gooA=0,gooW=null,sway=0,still=0,strW=null,ea=0,ra=0,rW=null;const rA=V(),rF=V();const kind=w=>({dark:'sky',spread:'goo',puppet:'str',feed:'milk'})[w.k]||'wash';
@@ -127,7 +168,7 @@ export function makeActs(S,room,WORKS,me,boss,cam,R){
     const dy=EYE-H/2;wall.geometry.dispose();wall.geometry=new T.PlaneGeometry(k==='sky'?11:8,H).translate(0,-dy,0);wall.position.y=EYE}
   let front=null,seeing=null,cand=null,candT=0;return{glass,GH,GR,sway:()=>sway,front:()=>front,
    /* 開場先把每個特效都畫過一次，之後出現就不會卡 */
-   warm(){if(!sky.uniforms.base.value)bakeSky();wash.uniforms.map.value??=new T.DataTexture(new Uint8Array([120,120,120,255]),1,1);wash.uniforms.map.value.needsUpdate=true;const g=new T.PlaneGeometry(.01,.01),ex=[mesh(g,wash),mesh(g,sky)];ex.forEach(m=>S.add(m));const on=[...TEN.map(q=>q.b),wisps,crack,imp,tie,pool,glass,hand,...strings.flatMap(q=>[q.a,q.b])],v=on.map(o=>o.visible);on.forEach(o=>o.visible=true);TEN.forEach(q=>q.b.update([V(0,0,0),V(.1,.1,0),V(.2,0,0)]));strings.forEach((q,i)=>{const p=[V(0,H,0),V(0,H-.1,0),V(0,H-.2,0)];q.a.update(p);q.b.update(p)});tie.update([V(0,0,0),V(.1,.1,0),V(.2,0,0)]);return()=>{ex.forEach(m=>S.remove(m));g.dispose();on.forEach((o,i)=>o.visible=v[i])}},
+   warm(){if(!sky.uniforms.base.value)bakeSky();wash.uniforms.map.value??=new T.DataTexture(new Uint8Array([120,120,120,255]),1,1);wash.uniforms.map.value.needsUpdate=true;const g=new T.PlaneGeometry(.01,.01),ex=[mesh(g,wash),mesh(g,sky)];ex.forEach(m=>S.add(m));const on=[spill,fur,hang.pv,hang.sh,...TEN.map(q=>q.b),wisps,crack,imp,tie,pool,glass,hand,...strings.flatMap(q=>[q.a,q.b])],v=on.map(o=>o.visible);on.forEach(o=>o.visible=true);TEN.forEach(q=>q.b.update([V(0,0,0),V(.1,.1,0),V(.2,0,0)]));strings.forEach((q,i)=>{const p=[V(0,H,0),V(0,H-.1,0),V(0,H-.2,0)];q.a.update(p);q.b.update(p)});tie.update([V(0,0,0),V(.1,.1,0),V(.2,0,0)]);return()=>{ex.forEach(m=>S.remove(m));g.dispose();on.forEach((o,i)=>o.visible=v[i])}},
    step(dt,P,look,M){tt+=dt;wash.uniforms.t.value=sky.uniforms.t.value=goo.uniforms.t.value=tt;
     // 正在看哪幅畫：站在畫的正前方、視線正對著它、停下來一下，才算在看。路過不算
     let w=look||null;if(!w){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),at=(q,m,c,far)=>{const dx=P.x-q.home.x,dz=P.z-q.home.z,out=dx*q.n.x+dz*q.n.z,side=Math.abs(dx*q.r.x+dz*q.r.z);return out>.05&&out<far&&side<q.gw/2+m&&-(fx*q.n.x+fz*q.n.z)>c};
@@ -149,6 +190,13 @@ export function makeActs(S,room,WORKS,me,boss,cam,R){
         if(bw||q.ink>0)me.localToWorld(inkU.tp.value[i].set(q.q[2][0]*sg,q.q[2][1],q.q[2][2]));if(bw)q.q.forEach((c,j)=>me.localToWorld(q.tg[j].set(c[0]*sg,c[1],c[2])));
         if(q.b.visible){const o=(x,y,z)=>V().copy(eW.home).addScaledVector(eW.r,x).addScaledVector(eW.n,z).setY(EYE+y),x0=(q.p[0]-.5)*eW.gw,y0=(.5-q.p[1])*eW.gh,wg=k=>Math.sin(tt*(1.1+i*.17)+k*1.7+i*2.1),A=o(x0,y0,-.045),B=o(x0+q.d[0]*.35,y0+q.d[1],q.d[2]*.35),C=o(x0+q.d[0]+wg(0)*.03,y0+q.d[1]*2+wg(1)*.05,q.d[2]+.05),D=C.clone().lerp(q.tg[0],.55).addScaledVector(eW.r,Math.sign(q.d[0])*.12+wg(2)*.05);D.y+=wg(3)*.06;
           const full=new T.CatmullRomCurve3([A,B,C,D,...q.tg],false,'centripetal'),e=q.g<1?1-Math.pow(1-q.g,1.8):1,pts=[];for(let j=0;j<=16;j++){const u=j/16,p=full.getPointAt(Math.max(.002,u*e));const fr=(1-e)*u*u;p.y+=Math.sin(tt*3+u*7+i)*.05*fr;pts.push(p)}q.b.update(pts)}});if(!live&&!bw)eW=null}
+    // Dangle
+    const dg=w&&w.k==='dangle'?w:null;if(dg&&dW!==dg){dW=dg;fitSpill(dg);hang.pv.position.copy(dg.home).addScaledVector(dg.r,dg.gw/2+.50).addScaledVector(dg.n,.62);hang.pv.position.y=H;hang.pv.rotation.y=dg.ry-.25}
+    if(dW){dk=dg?dk+dt:0;dh=clamp(dh+(dg&&dk>.35?dt*(dh<dW.home.y?.95:.62):-dt*2.1),0,2.75);spill.visible=dh>0;spillM.uniforms.hd.value=dh;spillM.uniforms.t.value=tt;
+      df=clamp(df+(dg&&dk>.5?dt/1.5:-dt/.9),0,1);fur.visible=df>0;const fu=furM.uniforms;fu.k.value=sm(0,1,df);fu.t.value=tt;fu.as.value=cam.aspect;const bk=tt%4.3;fu.bl.value=bk<.16?Math.abs(bk/.08-1)*.94+.06:1;
+      const down=dg&&dk>1.15;if(down&&!dIn){dIn=true;dv=0;dsv=.9}if(!down&&dIn&&!dg)dIn=false;const to=dIn?0:2.6;for(let i=0;i<2;i++){const h=dt/2;dv+=((to-dy)*(dIn?46:9)-dv*(dIn?4.2:5))*h;if(dIn)dv=Math.max(dv,-5.2);dy+=dv*h;dsv+=(-dsw*7.5-dsv*.28)*h;dsw+=dsv*h}
+      hang.pv.visible=dy<2.5;hang.g.position.y=-(H-2.80)+dy;hang.pv.rotation.z=dsw*.16+Math.sin(tt*.8)*.012;hang.pv.rotation.x=Math.sin(tt*.63)*.02;hang.arms.forEach((a,i)=>a.rotation.x=-2.5+Math.sin(tt*1.6+i*1.9)*.12-clamp(dv*.12,-.5,.5));hang.sh.visible=hang.pv.visible&&dy<1.4;hang.sh.position.set(hang.pv.position.x,.0075,hang.pv.position.z);hang.sh.material.opacity=1-clamp(dy/1.4,0,1);
+      if(!dg&&dh<=0&&df<=0&&!hang.pv.visible)dW=null}
     // 黏液
     const g=w&&kind(w)==='goo'?w:null;if(g&&gooW!==g&&gooA<=0){gooW=g}if(gooW){pool.position.copy(gooW.home).addScaledVector(gooW.n,-.036);pool.position.y=.0075;goo.uniforms.ra.value.copy(gooW.r);goo.uniforms.na.value.copy(gooW.n);pool.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X.copy(gooW.r),Yv.copy(gooW.n),V().crossVectors(X,Yv)))}gooA=clamp(gooA+(g&&g===gooW?dt*.27:-dt*.25),0,1);if(gooA<=0&&!g)gooW=null;pool.visible=gooA>0;goo.uniforms.o.value=sm(0,1,gooA);sway=ease(sway,g?sm(.12,.7,gooA):0,1.6,dt);
     // 傀儡線
