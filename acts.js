@@ -132,14 +132,26 @@ export function makeActs(S,room,WORKS,me,boss,cam,R){
       float a=hw*.985+wob*smoothstep(0.,.35,s)-nar*.35+.10*smoothstep(fall-.16,fall+.04,s)-abs(x);float ga=(.5-abs(u)-.10-nar*.75+.20*smoothstep(fall-.13,fall+.03,s))*hw/2.6*1.3+max(0.,stop+.05-s)*.9;a=min(a,ga);float b=(min(tip,fall+.07)-s)*.5;float k0=.05,h0=clamp(.5+.5*(a-b)/k0,0.,1.);float st=mix(a,b,h0)-k0*h0*(1.-h0);
       float R=hd-fall+.10;vec2 d=vec2(x/1.02,max(0.,s-fall)*1.02);float pd=(R>.02?R*.84+min(R,.9)*(.62*(ns(vec2(x*1.25+2.3,s*1.25))-.5)+.20*(ns(vec2(x*3.1+8.,s*3.1))-.5))-length(vec2(max(0.,abs(d.x)-hw*.62*smoothstep(0.,.3,R)),d.y)):-1.)*.8;if(s<fall-.03)pd=min(pd,(s-fall+.03)*2.);
       float k=.10,h=clamp(.5+.5*(st-pd)/k,0.,1.);return mix(pd,st,h)+k*h*(1.-h);}
+    /* 硬殼一片一片的裂縫：x＝離裂縫多遠，y＝這片的編號 */
+    vec2 vor(vec2 p){vec2 i=floor(p),g=fract(p);float a=9.,b=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),k=i+o;vec2 d=o+.12+.76*vec2(h1(k),h1(k+31.7))-g;float l=length(d);if(l<a){b=a;a=l;id=h1(k+9.1);}else if(l<b)b=l;}return vec2(b-a,id);}
+    vec3 heat(float T){vec3 c=mix(vec3(.012,.0065,.0065),vec3(.13,.007,.003),smoothstep(.10,.30,T));c=mix(c,vec3(.58,.040,.006),smoothstep(.28,.48,T));c=mix(c,vec3(.95,.21,.012),smoothstep(.46,.66,T));c=mix(c,vec3(1.,.55,.05),smoothstep(.64,.84,T));return mix(c,vec3(1.,.86,.40),smoothstep(.84,1.02,T));}
     float hgt(vec2 c,float f){float fl=step(fall,c.y),e=clamp(f/mix(.065,.13,fl),0.,1.);vec2 w=vec2(c.x*5.5,c.y*mix(1.5,3.2,fl)-t*mix(.55,.10,fl));return mix(.026,.040,fl)*sqrt(e*(2.-e)+1e-4)+e*(mix(.012,.022,fl)*n2(w+ns(c*3.)*1.2)+.004*ns(w*3.3));}
-    void main(){vec2 c=q;float f=fld(c);float aa=fwidth(f)+.002,m=smoothstep(0.,aa*1.5,f);if(m<.01||c.y<-.01)discard;
+    void main(){vec2 c=q;float f=fld(c);float aa=fwidth(f)+.002,m=smoothstep(0.,aa*1.5,f);if(c.y<-.01)discard;float gl=exp(min(f,0.)*13.)*smoothstep(-.34,-.05,f)*(.34+.07*sin(t*1.3+c.x*4.)+.05*sin(t*2.9));if(m<.01){if(gl<.015)discard;gl_FragColor=vec4(1.,.20,.018,gl*.95);
+      #include <colorspace_fragment>
+      return;}
       float d=.007,h=hgt(c,f);float hx=(hgt(c+vec2(d,0.),fld(c+vec2(d,0.)))-h)/d,hs=(hgt(c+vec2(0.,d),fld(c+vec2(0.,d)))-h)/d;float fl=smoothstep(fall-.07,fall+.03,c.y);
       vec3 N0=normalize(mix(nn,vec3(0.,1.,0.),fl)),S0=normalize(mix(vec3(0.,-1.,0.),nn,fl)),N=normalize(N0-rr*hx*1.15-S0*hs*1.15),Vw=normalize(cameraPosition-wp);
-      float yy=min(c.y,fall)*.62+max(0.,c.y-fall)*2.1;vec2 p=vec2(c.x*2.3,yy-t*.075);vec2 wv=vec2(n2(p*1.7+t*.03),n2(p*1.7+5.2))-.5;float v=n2(p*vec2(1.9,1.3)+wv*2.6),v2=n2(p*vec2(5.5,1.9)+wv*4.+9.);
-      vec3 col=mix(vec3(.23,.012,.006),vec3(.62,.045,.012),smoothstep(.16,.38,v));col=mix(col,vec3(.83,.17,.014),smoothstep(.38,.56,v));col=mix(col,vec3(.93,.42,.022),smoothstep(.58,.72,v));col=mix(col,vec3(.96,.63,.06),smoothstep(.66,.80,v2)*.75);col=mix(col,vec3(.13,.008,.008),smoothstep(.34,.22,v2)*.55);
-      vec3 L=normalize(vec3(0.,1.,0.)*.85+nn*.55-rr*.15),L2=normalize(vec3(0.,1.,0.)*.5+nn*.8+rr*.6);float df=max(dot(N,L),0.)*.62+max(dot(N,L2),0.)*.30+.30;col*=df*mix(.72,1.,clamp(f/.08,0.,1.));
-      col*=mix(1.,.55,smoothstep(.055,.0,f)*fl);float sp=pow(max(dot(N,normalize(L+Vw)),0.),90.)*1.1+pow(max(dot(N,normalize(L2+Vw)),0.),46.)*.38;vec3 rf=reflect(-Vw,N);float fr=.04+.52*pow(1.-max(dot(N,Vw),0.),3.);col+=vec3(1.,.95,.86)*sp+fr*mix(vec3(.16,.11,.20),vec3(.85,.80,.74),smoothstep(.12,.55,rf.y+.25*(ns(rf.xz*5.+wp.xz*2.)-.5)));
+      vec2 wr=vec2(n2(c*3.1+t*.02),n2(c*3.1+5.2-t*.015))-.5;vec2 pw=vec2(c.x*8.5+wr.x*1.6,c.y*2.5-t*.34+wr.y*1.5),pf=vec2(c.x*4.3+wr.x*2.3,(c.y-fall)*4.3-t*.055+wr.y*2.3);vec2 P=mix(pw,pf,fl);
+      vec2 P0=P;P+=(vec2(ns(P*1.7+3.),ns(P*1.7+9.))-.5)*.75+(vec2(ns(P*5.+1.),ns(P*5.+6.))-.5)*.16;vec2 v1=vor(P*vec2(1.,mix(1.,.78,fl))),vs=vor(P*2.7+wr*3.+11.);float fib=ns(vec2(c.x*70.+wr.x*9.,c.y*3.2-t*.55)),flw=n2(vec2(c.x*3.4+wr.x*2.,(c.y*mix(1.,2.6,fl))-t*mix(.30,.05,fl)));
+      float cen=clamp(f/mix(.055,.16,fl),0.,1.),cov=mix(.42+.30*(1.-cen),.80+.25*(1.-cen),fl);
+      /* 殼：大裂縫亮、小裂紋暗紅；流動快的地方殼比較少 */
+      float cr=smoothstep(.02+.16*flw,.10+.42*flw*flw+.05,v1.x+(fib-.5)*.08)*smoothstep(1.02-cov,1.30-cov,.55*v1.y+.55*flw+.12);float fine=smoothstep(.11,.015,vs.x);
+      float T=.60+.34*(flw-.35)+.16*cen*(1.-fl)+.10*(fib-.5)*(1.-fl)+.05*sin(t*1.1+v1.y*6.283);T=max(T,.98*smoothstep(.05+.10*flw,.0,v1.x)*(.50+.62*flw));T=mix(T,.10+.10*v1.y+.26*fine*(1.-.5*v1.y)+.20*smoothstep(.34,.10,v1.x),cr);T*=mix(.72,1.,smoothstep(0.,.030,f));
+      float hh=cr*(.018+.010*v1.y)-fine*cr*.006+.005*ns(c*95.)*cr;vec3 dx=dFdx(wp),dy=dFdy(wp),r1=cross(dy,N),r2=cross(N,dx);float dt0=dot(dx,r1);vec3 gr=sign(dt0)*(dFdx(hh)*r1+dFdy(hh)*r2);N=normalize(abs(dt0)*N-gr*.9);
+      vec3 L=normalize(vec3(0.,1.,0.)*.85+nn*.55-rr*.15),L2=normalize(vec3(0.,1.,0.)*.5+nn*.8+rr*.6);float df=max(dot(N,L),0.)*.75+max(dot(N,L2),0.)*.35+.12;
+      vec3 col=heat(T)*(1.+.10*sin(t*1.9+c.x*3.))+vec3(.040,.026,.024)*(.35+1.1*ns(c*42.))*df*cr;
+      float sp=pow(max(dot(N,normalize(L+Vw)),0.),70.)*.95+pow(max(dot(N,normalize(L2+Vw)),0.),34.)*.30;vec3 rf=reflect(-Vw,N);float fr=(.03+.34*pow(1.-max(dot(N,Vw),0.),3.))*mix(1.,.45,cr);col+=vec3(1.,.92,.80)*sp*mix(.85,.14,cr)*(1.-3.6*fl*(1.-fl))+fr*mix(vec3(.13,.09,.16),vec3(.62,.50,.42),smoothstep(.15,.6,rf.y+.25*(ns(rf.xz*5.+wp.xz*2.)-.5)));
+      col=mix(heat(.50)*.9,col,smoothstep(0.,.018,f));
       gl_FragColor=vec4(col,m);
       #include <colorspace_fragment>
     }`});
